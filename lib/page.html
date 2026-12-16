@@ -1232,20 +1232,17 @@ if (!Recognition) {
     const alternatives = finalResults.length === 1
       ? Array.from(finalResults[0], option => option.transcript.trim())
       : [transcript];
-    if (alternatives.some(isYouTubeOpenCommand)) {
-      outcome = 'YouTube buyrug‘i tanildi.';
-      showTasks(false);
-      void run('YouTube’ni och', true);
+    if (!transcript) return;
+    if (busy) {
+      const input = all('[data-input]').find(field => field.getClientRects().length);
+      if (input && !input.value.trim()) input.value = transcript.slice(0, input.maxLength);
+      outcome = 'JARVIS oldingi javobni tayyorlayapti.';
       return;
     }
-
-    if (!transcript) return;
-    const input = all('[data-input]').find(field => field.getClientRects().length);
-    if (input) {
-      input.value = transcript.slice(0, input.maxLength);
-      input.focus();
-    }
-    outcome = 'Eshitilgan matnni tekshir va Yuborish tugmasini bos.';
+    const command = alternatives.some(isYouTubeOpenCommand) ? 'YouTube’ni och' : transcript;
+    outcome = '';
+    showTasks(false);
+    void run(command, true);
   }
   recognition.onerror = event => {
     outcome = event.error === 'not-allowed' ? 'Mikrofonga ruxsat ber yoki buyruqni yoz.' : 'Ovoz tanilmadi. Qayta urin yoki buyruqni yoz.';
@@ -1254,7 +1251,12 @@ if (!Recognition) {
     listening = false;
     started = false;
     indicate(false);
-    if (finalResults.length) finishTranscript();
+    if (released && finalResults.length) {
+      setStatus('Gapirish uchun mikrofonni bosib tur.');
+      finishTranscript();
+      if (outcome) setStatus(outcome);
+      return;
+    }
     setStatus(outcome || 'Gapirish uchun mikrofonni bosib tur.');
   };
   function begin() {
