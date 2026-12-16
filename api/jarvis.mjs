@@ -1,38 +1,3 @@
-import {createHash, createHmac, randomBytes, timingSafeEqual} from 'node:crypto';
-import {readFileSync} from 'node:fs';
-
-const page = readFileSync(new URL('../lib/page.html', import.meta.url), 'utf8');
-const origin = 'https://jarvis-ai2-brown.vercel.app';
-const redirectUri = origin + '/api/jarvis';
-const sessionCookie = '__Host-jarvis-session';
-const stateCookie = '__Host-jarvis-oauth';
-const sessionAge = 7 * 24 * 60 * 60;
-const stateAge = 10 * 60;
-const baseHeaders = {
-  'Cache-Control': 'private, no-store',
-  'Referrer-Policy': 'no-referrer',
-  'X-Content-Type-Options': 'nosniff'
-};
-
-function safeEqual(left, right) {
-  if (typeof left !== 'string' || typeof right !== 'string') return false;
-  const a = Buffer.from(left);
-  const b = Buffer.from(right);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
-function sign(data, secret) {
-  const payload = Buffer.from(JSON.stringify(data)).toString('base64url');
-  return payload + '.' + createHmac('sha256', secret).update(payload).digest('base64url');
-}
-
-function verify(value, type, secret) {
-  if (!value || value.length > 2500) return null;
-  const [payload
-
-Kod blokining yuqori o‘ngidagi **Copy** tugmasini bos. GitHub’da [api/jarvis.mjs](https://github.com/jecoo2014/jarvis-ai2/edit/main/api/jarvis.mjs) faylini och, `Ctrl + A` va `Ctrl + V` bilan butun kodni almashtir, keyin **Commit changes** ni bos.
-
-```javascript
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
