@@ -148,6 +148,18 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 @media(min-width:768px){.desktop-layout main{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}.desktop-layout main>section{grid-column:auto;min-width:0}}
 .stitch-image-fallback{display:none;font-size:2rem;color:#84b8ff;place-items:center;height:100%}
 .stitch-image-fallback[aria-hidden=false]{display:grid}
+.stitch-image-fallback .portrait{position:relative;width:146px;height:190px;overflow:hidden;filter:drop-shadow(0 0 12px #70cbe980)}
+.stitch-image-fallback .face{position:absolute;z-index:3;left:24px;top:10px;width:98px;height:132px;border-radius:45% 45% 48% 48% / 31% 31% 65% 65%;border:1px solid #89dff4;background:linear-gradient(110deg,#235167,#72c8dc 47%,#26617a 74%,#132c43);box-shadow:inset 5px 0 11px #adf1ff55,inset -9px -6px 15px #08182888}
+.stitch-image-fallback .ear{position:absolute;z-index:2;top:63px;width:18px;height:33px;border-radius:45%;background:#37758a;border:1px solid #6eb7cd}
+.stitch-image-fallback .ear.left{left:15px;transform:rotate(-11deg)}.stitch-image-fallback .ear.right{right:15px;transform:rotate(11deg)}
+.stitch-image-fallback .eyes{position:absolute;top:56px;left:15px;right:15px;display:flex;justify-content:space-between}
+.stitch-image-fallback .eyes i{width:22px;height:9px;border-radius:55%;background:radial-gradient(circle,#ebfdff 9%,#a4fbff 29%,#20617f 36%,#082638 65%);box-shadow:0 -4px 0 #174055}
+.stitch-image-fallback .nose{position:absolute;top:61px;left:43px;width:13px;height:29px;border-radius:55% 55% 35% 35%;background:linear-gradient(100deg,#4a8ca0,#93dce9,#25516b)}
+.stitch-image-fallback .mouth{position:absolute;top:104px;left:35px;width:28px;height:5px;border-radius:50%;background:#164557}
+.stitch-image-fallback .neck{position:absolute;left:53px;top:121px;width:40px;height:39px;background:linear-gradient(90deg,#16364b,#4c9ab0,#19374e)}
+.stitch-image-fallback .shoulders{position:absolute;top:150px;left:1px;width:144px;height:53px;border-radius:50% 50% 0 0;background:linear-gradient(130deg,#247187,#194a67 52%,#0c2136);border-top:1px solid #6fafca}
+
+@media(max-width:767px){.stitch-image-fallback .portrait{zoom:.39}}
 [data-log]{overflow:auto;max-height:52vh;min-height:17rem}
 .stitch-message{max-width:min(100%,32rem);white-space:pre-wrap;overflow-wrap:anywhere}
 .stitch-message a{display:block;text-decoration:underline}
@@ -231,7 +243,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <!-- JARVIS Human-Like Avatar Stage -->
         <div class="rounded-lg bg-dark-surface-container-lowest border border-electric-blue p-gutter-md jarvis-avatar-glow flex flex-col items-center gap-gutter-md">
           <div class="w-full max-w-xs aspect-square rounded-md overflow-hidden bg-dark-surface-container-lowest border border-dark-outline-variant relative">
-            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAx3fCeYbukzyzRfBIw47EZc4NkasORAvn3YFbfxNRD-l-I1IQyVTOu72rl5GAfqfeNinX8wr7lzmPST_Efh-CAzHGrD2zFZtge56I02fgEvwyscXpKm_nMj1soN-oOll7QlnLClbBPdpXMYGsWwqwKaGKuCb9r3oX2VaNhdeCtaNzR4e6EbLF6Z2a12wGAvLMCa59ETBvRwHhpEjm96Ml1O6en44BiKKjeV01JuDpWxVZzl5Jnrw" alt="JARVIS sun&#39;iy intellekt avatari" class="w-full h-full object-cover" referrerpolicy="no-referrer"><span class="stitch-image-fallback" aria-hidden="true">JARVIS</span>
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAx3fCeYbukzyzRfBIw47EZc4NkasORAvn3YFbfxNRD-l-I1IQyVTOu72rl5GAfqfeNinX8wr7lzmPST_Efh-CAzHGrD2zFZtge56I02fgEvwyscXpKm_nMj1soN-oOll7QlnLClbBPdpXMYGsWwqwKaGKuCb9r3oX2VaNhdeCtaNzR4e6EbLF6Z2a12wGAvLMCa59ETBvRwHhpEjm96Ml1O6en44BiKKjeV01JuDpWxVZzl5Jnrw" alt="JARVIS sun&#39;iy intellekt avatari" class="w-full h-full object-cover" referrerpolicy="no-referrer"><span class="stitch-image-fallback" aria-hidden="true"><div class="portrait"><div class="ear left"></div><div class="ear right"></div><div class="face"><div class="eyes"><i></i><i></i></div><div class="nose"></div><div class="mouth"></div></div><div class="neck"></div><div class="shoulders"></div></div></span>
           </div>
           <div class="w-full flex items-center justify-between gap-gutter-sm px-gutter-xs">
             <div class="flex items-center gap-gutter-xs">
@@ -350,7 +362,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <!-- Compact Avatar + Greeting Row -->
       <section class="rounded-lg bg-dark-surface-container-lowest border border-electric-blue p-gutter-md jarvis-avatar-glow flex items-center gap-gutter-md">
         <div class="w-20 h-20 rounded-full overflow-hidden border border-electric-blue shrink-0">
-          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAx3fCeYbukzyzRfBIw47EZc4NkasORAvn3YFbfxNRD-l-I1IQyVTOu72rl5GAfqfeNinX8wr7lzmPST_Efh-CAzHGrD2zFZtge56I02fgEvwyscXpKm_nMj1soN-oOll7QlnLClbBPdpXMYGsWwqwKaGKuCb9r3oX2VaNhdeCtaNzR4e6EbLF6Z2a12wGAvLMCa59ETBvRwHhpEjm96Ml1O6en44BiKKjeV01JuDpWxVZzl5Jnrw" alt="JARVIS sun&#39;iy intellekt avatari" class="w-full h-full object-cover" referrerpolicy="no-referrer"><span class="stitch-image-fallback" aria-hidden="true">JARVIS</span>
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAx3fCeYbukzyzRfBIw47EZc4NkasORAvn3YFbfxNRD-l-I1IQyVTOu72rl5GAfqfeNinX8wr7lzmPST_Efh-CAzHGrD2zFZtge56I02fgEvwyscXpKm_nMj1soN-oOll7QlnLClbBPdpXMYGsWwqwKaGKuCb9r3oX2VaNhdeCtaNzR4e6EbLF6Z2a12wGAvLMCa59ETBvRwHhpEjm96Ml1O6en44BiKKjeV01JuDpWxVZzl5Jnrw" alt="JARVIS sun&#39;iy intellekt avatari" class="w-full h-full object-cover" referrerpolicy="no-referrer"><span class="stitch-image-fallback" aria-hidden="true"><div class="portrait"><div class="ear left"></div><div class="ear right"></div><div class="face"><div class="eyes"><i></i><i></i></div><div class="nose"></div><div class="mouth"></div></div><div class="neck"></div><div class="shoulders"></div></div></span>
         </div>
         <div class="flex flex-col gap-gutter-xs">
           <h1 data-greeting data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-md-mobile" class="font-display text-display-md-mobile text-dark-on-surface text-balance">Salom! Bugun nima qilamiz?</h1>
@@ -435,9 +447,11 @@ try {
 
 const all = selector => [...document.querySelectorAll(selector)];
 for (const img of all('img')) {
+  const placeholder = img.nextElementSibling;
+  if (!placeholder?.matches('.stitch-image-fallback')) continue;
   function fallback() {
     img.hidden = true;
-    img.nextElementSibling.setAttribute('aria-hidden', 'false');
+    placeholder.setAttribute('aria-hidden', 'false');
   }
   img.addEventListener('error', fallback);
   if (img.complete && !img.naturalWidth) fallback();
@@ -477,11 +491,13 @@ async function readReply(text) {
     for (const event of ['ended', 'pause', 'error']) player.addEventListener(event, release, {once:true});
     voicePlayback = player;
     try { await player.play(); } catch (error) { release(); throw error; }
-  } catch {
+  } catch (error) {
     if (controller.signal.aborted || !speakEnabled) return;
     const voice = synthesis?.getVoices().find(item => /^uz(?:-|$)/i.test(item.lang));
     if (!voice) {
-      setStatus('O‘zbekcha ovoz ochilmadi. Javobni suhbatda o‘qi.');
+      setStatus(error.message.includes('Azure Speech')
+        ? error.message
+        : 'O‘zbekcha ovoz mavjud emas. Windows yordamchisi va Azure Speech sozlamalarini tekshir.');
       return;
     }
     const speech = new SpeechSynthesisUtterance(text);
@@ -1203,6 +1219,7 @@ if (!Recognition) {
 }
 all('[data-windows-status]').forEach(label => label.addEventListener('click', () => { void checkWindows(true); }));
 setupChatHistory();
+window.addEventListener('focus', () => { void checkWindows(); });
 void checkWindows();
 renderTasks();
 function greet(name) {
