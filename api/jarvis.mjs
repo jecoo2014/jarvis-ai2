@@ -51,6 +51,12 @@ function login(error = '') {
   const detail = {
     denied:'Bu Google hisobiga JARVIS’ga kirish ruxsati berilmagan.',
     expired:'Kirish seansi tugadi. Qayta urin.',
+    declined:'Google kirishga ruxsat bermadi. Audience → Test users ro‘yxatida Gmail manziling borligini tekshir va shu hisobni tanla.',
+    client:'Google Client ID yoki Client Secret’ni qabul qilmadi. Vercel’dagi GOOGLE_CLIENT_ID va GOOGLE_CLIENT_SECRET bir xil OAuth client’dan olinganini va yangi secret Enabled ekanini tekshir.',
+    callback:'Google kirish kodini qabul qilmadi. Authorized redirect URI qiymatini tekshir va tugmani bir marta bosib yangidan kir.',
+    token:'Google kirish kodini sessiyaga almashtira olmadi. Vercel Logs’da jarvis_oauth_token xabarini tekshir.',
+    profile:'Google hisob ma’lumotini olishning iloji bo‘lmadi.',
+    network:'Vercel Google bilan bog‘lana olmadi. Bir ozdan keyin qayta urin.',
     failed:'Google orqali kirish tugamadi. Qayta urin.',
     setup:'Google orqali kirish hali sozlanmagan.'
   }[error] || '';
@@ -68,8 +74,10 @@ export default {
     const url = new URL(request.url);
     if (request.method !== 'GET') return new Response(null, {status:405, headers:{...baseHeaders, Allow:'GET'}});
     if (url.origin !== origin) return redirect(origin);
-    const {GOOGLE_CLIENT_ID:clientId, GOOGLE_CLIENT_SECRET:clientSecret, JARVIS_GOOGLE_EMAIL:email, JARVIS_PASSWORD:secret} = process.env;
-    const owner = email?.trim().toLowerCase();
+    const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
+    const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
+    const owner = process.env.JARVIS_GOOGLE_EMAIL?.trim().toLowerCase();
+    const secret = process.env.JARVIS_PASSWORD;
     if (!clientId || !clientSecret || !owner || !secret) return login('setup');
 
     const route = url.searchParams.get('route');
@@ -88,20 +96,32 @@ export default {
       const state = verify(readCookie(request,stateCookie),'state',secret);
       const clear = cookie(stateCookie,'',0);
       if (!state || !safeEqual(state.state,url.searchParams.get('state'))) return redirect('/?login=expired',[clear]);
-      if (url.searchParams.has('error')) return redirect('/?login=failed',[clear]);
+      if (url.searchParams.has('error')) {
+        const error = url.searchParams.get('error');
+        return redirect(error === 'access_denied' ? '/?login=declined' : '/?login=failed',[clear]);
+      }
       try {
         const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
-          method:'POST', signal:AbortSignal.timeout(10000),
+          method:'POST', signal:AbortSignal.timeout(15000), headers:{'Content-Type':'application/x-www-form-urlencoded'},
           body:new URLSearchParams({grant_type:'authorization_code', client_id:clientId, client_secret:clientSecret,
             redirect_uri:redirectUri, code:url.searchParams.get('code'), code_verifier:state.verifier})
         });
-        if (!tokenResponse.ok) return redirect('/?login=failed',[clear]);
-        const token = await tokenResponse.json();
-        if (typeof token.access_token !== 'string') return redirect('/?login=failed',[clear]);
+        const token = await tokenResponse.json().catch(() => ({}));
+        if (!tokenResponse.ok) {
+          const reason = ['invalid_client','unauthorized_client','invalid_grant','redirect_uri_mismatch'].includes(token.error) ? token.error : 'other';
+          console.warn('jarvis_oauth_token', tokenResponse.status, reason);
+          const failure = ['invalid_client','unauthorized_client'].includes(reason) || tokenResponse.status === 401 ? 'client'
+            : ['invalid_grant','redirect_uri_mismatch'].includes(reason) ? 'callback' : 'token';
+          return redirect('/?login='+failure,[clear]);
+        }
+        if (typeof token.access_token !== 'string') return redirect('/?login=token',[clear]);
         const profileResponse = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
-          signal:AbortSignal.timeout(10000), headers:{Authorization:'Bearer ' + token.access_token}
+          signal:AbortSignal.timeout(15000), headers:{Authorization:'Bearer ' + token.access_token}
         });
-        if (!profileResponse.ok) return redirect('/?login=failed',[clear]);
+        if (!profileResponse.ok) {
+          console.warn('jarvis_oauth_profile', profileResponse.status);
+          return redirect('/?login=profile',[clear]);
+        }
         const profile = await profileResponse.json();
         if (profile.email_verified !== true || profile.email?.toLowerCase() !== owner || typeof profile.sub !== 'string') {
           return redirect('/?login=denied',[clear]);
@@ -109,7 +129,7 @@ export default {
         const name = String(profile.given_name || profile.name || owner.split('@')[0]).slice(0,60);
         const session = sign({type:'session', sub:profile.sub, email:owner, name, exp:Date.now()+sessionAge*1000},secret);
         return redirect('/',[clear,cookie(sessionCookie,session,sessionAge)]);
-      } catch { return redirect('/?login=failed',[clear]); }
+      } catch { return redirect('/?login=network',[clear]); }
     }
 
     const session = verify(readCookie(request,sessionCookie),'session',secret);
