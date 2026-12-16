@@ -78,7 +78,7 @@ export default {
     const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
     const owner = process.env.JARVIS_GOOGLE_EMAIL?.trim().toLowerCase();
     const secret = process.env.JARVIS_PASSWORD;
-    if (!clientId || !clientSecret || !owner || !secret) return login('setup');
+    if (!clientId || !clientSecret || !secret) return login('setup');
 
     const route = url.searchParams.get('route');
     if (url.pathname === '/api/jarvis' && route === 'google') {
