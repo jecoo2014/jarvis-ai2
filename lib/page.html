@@ -301,7 +301,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </div>
 
       <span id="mic-hint" data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">
-        Gapirish uchun mikrofonni bosing
+        Gapirish uchun mikrofonni bosib turing
       </span>
     </form>
 
@@ -1203,25 +1203,35 @@ if (!Recognition) {
   recognition.lang = 'uz-UZ';
   recognition.maxAlternatives = 5;
   recognition.interimResults = true;
+  recognition.continuous = true;
   let listening = false;
+  let started = false;
+  let released = false;
+  let finalResults = [];
   let outcome = '';
   function indicate(active) {
     microphones.forEach(mic => {
       mic.classList.toggle('jarvis-mic-active', active);
-      mic.setAttribute('aria-label', active ? 'Tinglashni to‘xtatish' : 'Mikrofonni yoqish');
+      mic.setAttribute('aria-label', active ? 'Gapni tugatgach qo‘yib yubor' : 'Gapirish uchun bosib tur');
       mic.querySelector('.material-symbols-outlined').textContent = active ? 'graphic_eq' : 'mic';
     });
   }
-  recognition.onstart = () => { setStatus('Tinglayapman…'); indicate(true); };
+  recognition.onstart = () => {
+    started = true;
+    if (released) recognition.stop();
+    else setStatus('Tinglayapman… gapni tugatgach qo‘yib yubor.');
+  };
   recognition.onresult = event => {
-    const result = event.results[event.resultIndex];
-    const transcript = result[0].transcript.trim();
-    if (!result.isFinal) {
-      setStatus('Eshitilyapti: ' + transcript);
-      return;
-    }
-
-    const alternatives = Array.from(result, option => option.transcript.trim());
+    const results = Array.from(event.results);
+    finalResults = results.filter(result => result.isFinal);
+    const preview = results.map(result => result[0].transcript.trim()).join(' ');
+    if (!released && preview) setStatus('Eshitilyapti: ' + preview);
+  };
+  function finishTranscript() {
+    const transcript = finalResults.map(result => result[0].transcript.trim()).join(' ').trim();
+    const alternatives = finalResults.length === 1
+      ? Array.from(finalResults[0], option => option.transcript.trim())
+      : [transcript];
     if (alternatives.some(isYouTubeOpenCommand)) {
       outcome = 'YouTube buyrug‘i tanildi.';
       showTasks(false);
@@ -1236,18 +1246,65 @@ if (!Recognition) {
       input.focus();
     }
     outcome = 'Eshitilgan matnni tekshir va Yuborish tugmasini bos.';
-  };
+  }
   recognition.onerror = event => {
     outcome = event.error === 'not-allowed' ? 'Mikrofonga ruxsat ber yoki buyruqni yoz.' : 'Ovoz tanilmadi. Qayta urin yoki buyruqni yoz.';
   };
-  recognition.onend = () => { listening = false; indicate(false); setStatus(outcome || 'Tinglashga tayyor'); };
-  microphones.forEach(mic => mic.addEventListener('click', () => {
-    if (listening) { recognition.stop(); return; }
+  recognition.onend = () => {
+    listening = false;
+    started = false;
+    indicate(false);
+    if (finalResults.length) finishTranscript();
+    setStatus(outcome || 'Gapirish uchun mikrofonni bosib tur.');
+  };
+  function begin() {
+    if (listening || busy) return;
     outcome = '';
+    finalResults = [];
+    released = false;
     stopVoice();
-    try { recognition.start(); listening = true; }
-    catch { setStatus('Mikrofonni ochib bo‘lmadi. Buyruqni yoz.'); }
-  }));
+    try {
+      recognition.start();
+      listening = true;
+      indicate(true);
+    } catch {
+      setStatus('Mikrofonni ochib bo‘lmadi. Buyruqni yoz.');
+    }
+  }
+  function release() {
+    if (!listening || released) return;
+    released = true;
+    indicate(false);
+    setStatus('Gapni taniyapman…');
+    if (started) recognition.stop();
+  }
+
+  for (const mic of microphones) {
+    mic.style.touchAction = 'none';
+    mic.setAttribute('aria-label', 'Gapirish uchun bosib tur');
+    mic.addEventListener('pointerdown', event => {
+      if (!event.isPrimary || event.button !== 0 || listening || busy) return;
+      event.preventDefault();
+      mic.setPointerCapture(event.pointerId);
+      begin();
+    });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      mic.addEventListener(type, event => { if (event.isPrimary) release(); });
+    }
+    mic.addEventListener('keydown', event => {
+      if (event.key !== ' ' && event.key !== 'Enter') return;
+      event.preventDefault();
+      if (!event.repeat) begin();
+    });
+    mic.addEventListener('keyup', event => {
+      if (event.key !== ' ' && event.key !== 'Enter') return;
+      event.preventDefault();
+      release();
+    });
+    mic.addEventListener('blur', release);
+    mic.addEventListener('contextmenu', event => event.preventDefault());
+  }
+  window.addEventListener('blur', release);
 }
 all('[data-windows-status]').forEach(label => label.addEventListener('click', () => { void checkWindows(true); }));
 setupChatHistory();
