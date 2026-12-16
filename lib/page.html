@@ -1202,12 +1202,34 @@ if (!Recognition) {
   const recognition = new Recognition();
   recognition.lang = 'uz-UZ';
   recognition.maxAlternatives = 5;
+  const Phrase = window.SpeechRecognitionPhrase;
+  let useCommandHints = false;
+  if (typeof Phrase === 'function' && 'phrases' in recognition) {
+    try {
+      recognition.phrases = [
+        new Phrase('YouTube’ni och', 3),
+        new Phrase('yutubeni och', 2),
+        new Phrase('YouTube’ni yop', 3),
+        new Phrase('Kalkulyatorni och', 2),
+        new Phrase('Bloknotni och', 2),
+        new Phrase('GitHub’ni och', 2)
+      ];
+      useCommandHints = true;
+    } catch {
+      // Continue with the browser's default recognition.
+    }
+  }
   recognition.interimResults = true;
   recognition.continuous = true;
   let listening = false;
   let started = false;
   let released = false;
   let finalResults = [];
+  let preview = '';
+  let ended = true;
+  let submitted = false;
+  let finishTimer;
+  let retryWithoutHints = false;
   let outcome = '';
   function indicate(active) {
     microphones.forEach(mic => {
@@ -1224,11 +1246,12 @@ if (!Recognition) {
   recognition.onresult = event => {
     const results = Array.from(event.results);
     finalResults = results.filter(result => result.isFinal);
-    const preview = results.map(result => result[0].transcript.trim()).join(' ');
+    preview = results.map(result => result[0].transcript.trim()).join(' ');
+    if (released && results.length && results.every(result => result.isFinal)) submitSpeech();
     if (!released && preview) setStatus('Eshitilyapti: ' + preview);
   };
   function finishTranscript() {
-    const transcript = finalResults.map(result => result[0].transcript.trim()).join(' ').trim();
+    const transcript = preview || finalResults.map(result => result[0].transcript.trim()).join(' ').trim();
     const alternatives = finalResults.length === 1
       ? Array.from(finalResults[0], option => option.transcript.trim())
       : [transcript];
@@ -1245,28 +1268,49 @@ if (!Recognition) {
     void run(command, true);
   }
   recognition.onerror = event => {
-    outcome = event.error === 'not-allowed' ? 'Mikrofonga ruxsat ber yoki buyruqni yoz.' : 'Ovoz tanilmadi. Qayta urin yoki buyruqni yoz.';
-  };
-  recognition.onend = () => {
-    listening = false;
-    started = false;
-    indicate(false);
-    if (released && finalResults.length) {
-      setStatus('Gapirish uchun mikrofonni bosib tur.');
-      finishTranscript();
-      if (outcome) setStatus(outcome);
+    if (event.error === 'phrases-not-supported' && useCommandHints) {
+      recognition.phrases = [];
+      useCommandHints = false;
+      retryWithoutHints = !released;
       return;
     }
-    setStatus(outcome || 'Gapirish uchun mikrofonni bosib tur.');
+    outcome = event.error === 'not-allowed' ? 'Mikrofonga ruxsat ber yoki buyruqni yoz.' : 'Ovoz tanilmadi. Qayta urin yoki buyruqni yoz.';
+  };
+  function submitSpeech() {
+    if (!released || submitted) return;
+    submitted = true;
+    clearTimeout(finishTimer);
+    listening = false;
+    setStatus(outcome || (preview ? 'Gapirish uchun mikrofonni bosib tur.' : 'Gap eshitilmadi. Yana bosib turib gapir.'));
+    if (preview) finishTranscript();
+    if (outcome) setStatus(outcome);
+  }
+  recognition.onend = () => {
+    ended = true;
+    started = false;
+    indicate(false);
+    if (retryWithoutHints) {
+      retryWithoutHints = false;
+      if (!released) {
+        listening = false;
+        begin();
+        return;
+      }
+    }
+    if (released) submitSpeech();
+    else setStatus(outcome || 'Gapni yuborish uchun qo‘yib yubor.');
   };
   function begin() {
-    if (listening || busy) return;
+    if (listening || !ended || busy) return;
     outcome = '';
     finalResults = [];
+    preview = '';
+    submitted = false;
     released = false;
     stopVoice();
     try {
       recognition.start();
+      ended = false;
       listening = true;
       indicate(true);
     } catch {
@@ -1278,6 +1322,11 @@ if (!Recognition) {
     released = true;
     indicate(false);
     setStatus('Gapni taniyapman…');
+    if (ended) {
+      submitSpeech();
+      return;
+    }
+    finishTimer = setTimeout(submitSpeech, 750);
     if (started) recognition.stop();
   }
 
