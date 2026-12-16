@@ -1,25 +1,123 @@
-import {createHash, timingSafeEqual} from 'node:crypto';
+import {createHash, createHmac, randomBytes, timingSafeEqual} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 
 const page = readFileSync(new URL('../lib/page.html', import.meta.url), 'utf8');
-const digest = value => createHash('sha256').update(value).digest();
+const origin = 'https://jarvis-ai2-brown.vercel.app';
+const redirectUri = origin + '/api/jarvis';
+const sessionCookie = '__Host-jarvis-session';
+const stateCookie = '__Host-jarvis-oauth';
+const sessionAge = 7 * 24 * 60 * 60;
+const stateAge = 10 * 60;
+const baseHeaders = {'Cache-Control':'private, no-store', 'Referrer-Policy':'no-referrer', 'X-Content-Type-Options':'nosniff'};
+
+function safeEqual(left, right) {
+  if (typeof left !== 'string' || typeof right !== 'string') return false;
+  const a = Buffer.from(left), b = Buffer.from(right);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+function sign(data, secret) {
+  const payload = Buffer.from(JSON.stringify(data)).toString('base64url');
+  return payload + '.' + createHmac('sha256', secret).update(payload).digest('base64url');
+}
+
+function verify(value, type, secret) {
+  if (!value || value.length > 2500) return null;
+  const [payload, signature, extra] = value.split('.');
+  if (!payload || !signature || extra !== undefined) return null;
+  if (!safeEqual(signature, createHmac('sha256', secret).update(payload).digest('base64url'))) return null;
+  try {
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    return data.type === type && Number.isInteger(data.exp) && data.exp > Date.now() ? data : null;
+  } catch { return null; }
+}
+
+function readCookie(request, name) {
+  return (request.headers.get('cookie') || '').split(';').map(value => value.trim())
+    .find(value => value.startsWith(name + '='))?.slice(name.length + 1);
+}
+
+function cookie(name, value, age) {
+  return name + '=' + value + '; Path=/; Max-Age=' + age + '; HttpOnly; Secure; SameSite=Lax';
+}
+
+function redirect(target, cookies = []) {
+  const headers = new Headers({...baseHeaders, Location:target});
+  for (const value of cookies) headers.append('Set-Cookie', value);
+  return new Response(null, {status:303, headers});
+}
+
+function login(error = '') {
+  const detail = {
+    denied:'Bu Google hisobiga JARVIS’ga kirish ruxsati berilmagan.',
+    expired:'Kirish seansi tugadi. Qayta urin.',
+    failed:'Google orqali kirish tugamadi. Qayta urin.',
+    setup:'Google orqali kirish hali sozlanmagan.'
+  }[error] || '';
+  const html = `<!doctype html><html lang="uz"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>JARVIS · Kirish</title><style>
+  *{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:1rem;background:radial-gradient(circle at 50% 42%,#1b355c,#0d111a 58%);color:#edf4ff;font:1rem system-ui}
+  main{width:min(100%,390px);padding:2rem;border:1px solid #3b5275;border-radius:22px;background:#151c2a;box-shadow:0 20px 70px #03091699}
+  h1{font-size:2rem;margin:0 0 .75rem;letter-spacing:.12em}p{color:#c5d7ef;line-height:1.55}a{display:block;margin-top:1.25rem;color:#13294a;background:#b7d4ff;text-decoration:none;font-weight:700;padding:.8rem;border-radius:12px;text-align:center}
+  a:focus-visible{outline:2px solid white;outline-offset:4px} .error{color:#f9c8c8}
+  </style><main><h1>JARVIS</h1><p>Shaxsiy yordamchingga kir.</p>${detail ? '<p class="error" role="status">' + detail + '</p>' : ''}${error === 'setup' ? '' : '<a href="/api/jarvis?route=google">Google bilan kirish</a>'}</main></html>`;
+  return new Response(html, {status:error === 'setup' ? 503 : 200, headers:{...baseHeaders,'Content-Type':'text/html; charset=utf-8'}});
+}
 
 export default {
-  fetch(request) {
-    const headers = {'Cache-Control':'private, no-store'};
-    const password = process.env.JARVIS_PASSWORD;
-    if (!password) return new Response('Vercel sozlamalariga JARVIS_PASSWORD qo‘shing.', {status:503, headers});
-    const expected = 'Basic ' + Buffer.from('jarvis:' + password, 'utf8').toString('base64');
-    if (!timingSafeEqual(digest(request.headers.get('authorization') || ''), digest(expected))) {
-      return new Response('JARVIS saytiga kirish', {
-        status:401, headers:{...headers, 'WWW-Authenticate':'Basic realm="JARVIS", charset="UTF-8"'}
-      });
-    }
-    if (request.method !== 'GET') return new Response(null, {status:405, headers:{...headers, Allow:'GET'}});
+  async fetch(request) {
     const url = new URL(request.url);
-    if (url.pathname === '/api/profile' || url.searchParams.get('route') === 'profile') {
-      return Response.json({name:process.env.JARVIS_NAME || ''}, {headers});
+    if (request.method !== 'GET') return new Response(null, {status:405, headers:{...baseHeaders, Allow:'GET'}});
+    if (url.origin !== origin) return redirect(origin);
+    const {GOOGLE_CLIENT_ID:clientId, GOOGLE_CLIENT_SECRET:clientSecret, JARVIS_GOOGLE_EMAIL:email, JARVIS_PASSWORD:secret} = process.env;
+    const owner = email?.trim().toLowerCase();
+    if (!clientId || !clientSecret || !owner || !secret) return login('setup');
+
+    const route = url.searchParams.get('route');
+    if (url.pathname === '/api/jarvis' && route === 'google') {
+      const state = randomBytes(24).toString('base64url');
+      const verifier = randomBytes(48).toString('base64url');
+      const challenge = createHash('sha256').update(verifier).digest('base64url');
+      const destination = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+      destination.search = new URLSearchParams({
+        response_type:'code', client_id:clientId, redirect_uri:redirectUri, scope:'openid email profile',
+        state, code_challenge:challenge, code_challenge_method:'S256', prompt:'select_account'
+      }).toString();
+      return redirect(destination.href, [cookie(stateCookie, sign({type:'state', state, verifier, exp:Date.now()+stateAge*1000},secret),stateAge)]);
     }
-    return new Response(page, {headers:{...headers, 'Content-Type':'text/html; charset=utf-8'}});
+    if (url.pathname === '/api/jarvis' && (url.searchParams.has('code') || url.searchParams.has('error'))) {
+      const state = verify(readCookie(request,stateCookie),'state',secret);
+      const clear = cookie(stateCookie,'',0);
+      if (!state || !safeEqual(state.state,url.searchParams.get('state'))) return redirect('/?login=expired',[clear]);
+      if (url.searchParams.has('error')) return redirect('/?login=failed',[clear]);
+      try {
+        const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
+          method:'POST', signal:AbortSignal.timeout(10000),
+          body:new URLSearchParams({grant_type:'authorization_code', client_id:clientId, client_secret:clientSecret,
+            redirect_uri:redirectUri, code:url.searchParams.get('code'), code_verifier:state.verifier})
+        });
+        if (!tokenResponse.ok) return redirect('/?login=failed',[clear]);
+        const token = await tokenResponse.json();
+        if (typeof token.access_token !== 'string') return redirect('/?login=failed',[clear]);
+        const profileResponse = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
+          signal:AbortSignal.timeout(10000), headers:{Authorization:'Bearer ' + token.access_token}
+        });
+        if (!profileResponse.ok) return redirect('/?login=failed',[clear]);
+        const profile = await profileResponse.json();
+        if (profile.email_verified !== true || profile.email?.toLowerCase() !== owner || typeof profile.sub !== 'string') {
+          return redirect('/?login=denied',[clear]);
+        }
+        const name = String(profile.given_name || profile.name || owner.split('@')[0]).slice(0,60);
+        const session = sign({type:'session', sub:profile.sub, email:owner, name, exp:Date.now()+sessionAge*1000},secret);
+        return redirect('/',[clear,cookie(sessionCookie,session,sessionAge)]);
+      } catch { return redirect('/?login=failed',[clear]); }
+    }
+
+    const session = verify(readCookie(request,sessionCookie),'session',secret);
+    const profileRoute = url.pathname === '/api/profile' || route === 'profile';
+    if (!session || session.email !== owner) {
+      return profileRoute ? Response.json({error:'Kirish kerak.'},{status:401,headers:baseHeaders}) : login(url.searchParams.get('login'));
+    }
+    if (profileRoute) return Response.json({name:session.name},{headers:baseHeaders});
+    return new Response(page,{headers:{...baseHeaders,'Content-Type':'text/html; charset=utf-8'}});
   }
 };
