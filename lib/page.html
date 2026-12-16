@@ -988,6 +988,16 @@ function saveTasks() {
 
 const openedTabs = new Map();
 const youtubeUrl = 'https://www.youtube.com/';
+function isYouTubeOpenCommand(text) {
+  const phrase = text.normalize('NFKC').toLowerCase()
+    .replace(/[’‘ʻʼ'`]/g, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+    .replace(/^jarvis +/, '');
+  const site = '(?:you *tube|yu *tub[eé]?|yo *tub[eé]?|ютуб[еэ]?)(?: *(?:n[iy]|ни))?';
+  const action = '(?:och(?:ib +ber|ing|gin)?|оч(?:иб +бер|инг|гин)?)';
+  return new RegExp(`^(?:${site} +${action}|${action} +${site})(?: +iltimos)?$`, 'u').test(phrase);
+}
 let youtubeOpenedByWindows = false;
 
 async function openTab(url, label, fromVoice = false) {
@@ -1023,6 +1033,7 @@ async function executeCommand(raw, fromVoice) {
   const text = raw.trim();
   if (!text) return;
   message(text, 'user');
+  if (isYouTubeOpenCommand(text)) return openTab(youtubeUrl, 'YouTube’ni ochish', fromVoice);
   const command = text.replace(/[‘’ʻʼ`]/g, "'").replace(/^jarvis[\s,!:]+/i, '');
   const normalized = command.toLowerCase();
   const asksForTrendingMusic = /trend|mashhur|ommabop|top\s*(?:10|100)?\s*(?:musiqa|qo'shiq)/i.test(normalized)
@@ -1190,6 +1201,8 @@ if (!Recognition) {
 } else {
   const recognition = new Recognition();
   recognition.lang = 'uz-UZ';
+  recognition.maxAlternatives = 5;
+  recognition.interimResults = true;
   let listening = false;
   let outcome = '';
   function indicate(active) {
@@ -1201,9 +1214,28 @@ if (!Recognition) {
   }
   recognition.onstart = () => { setStatus('Tinglayapman…'); indicate(true); };
   recognition.onresult = event => {
-    outcome = 'Buyruq qabul qilindi.';
-    showTasks(false);
-    run(event.results[event.resultIndex][0].transcript, true);
+    const result = event.results[event.resultIndex];
+    const transcript = result[0].transcript.trim();
+    if (!result.isFinal) {
+      setStatus('Eshitilyapti: ' + transcript);
+      return;
+    }
+
+    const alternatives = Array.from(result, option => option.transcript.trim());
+    if (alternatives.some(isYouTubeOpenCommand)) {
+      outcome = 'YouTube buyrug‘i tanildi.';
+      showTasks(false);
+      void run('YouTube’ni och', true);
+      return;
+    }
+
+    if (!transcript) return;
+    const input = all('[data-input]').find(field => field.getClientRects().length);
+    if (input) {
+      input.value = transcript.slice(0, input.maxLength);
+      input.focus();
+    }
+    outcome = 'Eshitilgan matnni tekshir va Yuborish tugmasini bos.';
   };
   recognition.onerror = event => {
     outcome = event.error === 'not-allowed' ? 'Mikrofonga ruxsat ber yoki buyruqni yoz.' : 'Ovoz tanilmadi. Qayta urin yoki buyruqni yoz.';
