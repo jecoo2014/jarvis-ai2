@@ -262,11 +262,44 @@ function login(error = '', signup = false, codeView = false) {
   }});
 }
 
+// JARVIS is the application created by Jahongir (Jeco).
+// Qwen is the underlying language model. Keep these identities distinct.
+const creatorReply = 'Meni Jeco username’lik Jahongir yaratgan.';
+
+function jarvisIdentityReply(text) {
+  const phrase = text.normalize('NFKC').toLowerCase()
+    .replace(/[‘’ʻʼ`´]/g, "'")
+    .replace(/[?!.,:;]+/g, ' ')
+    .replace(/\s+/g, ' ').trim()
+    .replace(/^jarvis /, '')
+    .replace(/^(?:iltimos|aytchi|ayt-chi) /, '')
+    .replace(/ (?:aytchi|ayt-chi|aytib ber|ayt|iltimos)$/, '');
+
+  const object = "(?:seni|sizni|jarvisni|bu yordamchini|bu dasturni|jarvis dasturini)";
+  const action = "(?:yaratgan|yasagan|tuzgan|ishlab chiqqan|yaratdi|yasadi|tuzdi|ishlab chiqdi|dasturlagan)";
+  const creatorQuestions = [
+    new RegExp('^' + object + ' kim ' + action + '$'),
+    new RegExp('^kim ' + object + ' ' + action + '$'),
+    new RegExp('^kim ' + action + ' ' + object + '$'),
+    /^(?:sening |sizning |jarvisning )?(?:yaratuvching|yaratuvchingiz|yaratuvchisi|muallifing|muallifingiz|muallifi|dasturching|dasturchisi|asosching|asoschisi|egasi) kim$/,
+    /^kim (?:tomonidan )?(?:yaratilgansan|yaratilgansiz|yaratilgan)$/,
+    /^(?:sen|siz|jarvis) kim tomonidan (?:yaratilgansan|yaratilgansiz|yaratilgan)$/,
+    /^jarvisni kim (?:yaratgan|yaratdi|ishlab chiqqan)$/
+  ];
+  if (creatorQuestions.some(pattern => pattern.test(phrase))) return creatorReply;
+  if (/^(?:sen kimsan|siz kimsiz|kimsan|kimsiz|isming nima|ismingiz nima|sening isming nima|o'zingni tanishtir(?:ib ber)?|o'zing haqingda (?:ayt|aytib ber))$/.test(phrase)) {
+    return 'Men JARVIS, sun’iy intellekt yordamchisiman. Meni Jeco username’lik Jahongir yaratgan.';
+  }
+  if (/^(?:(?:sening |sizning |jarvisning )?(?:ai |sun'iy intellekt |til )?modeling(?:iz)?(?:ni)? kim yaratgan|(?:qwen|qwen modelini|qwenni) kim (?:yaratgan|yaratdi|ishlab chiqqan)|qaysi (?:ai |til )?model(?:dan)? foydalanasan|qaysi model asosida ishlaysan)$/.test(phrase)) {
+    return 'JARVIS dasturini Jeco username’lik Jahongir yaratgan. Javoblarni yaratishda Qwen til modelidan foydalanaman. Qwen modelini Alibaba Cloud’ning Qwen jamoasi ishlab chiqqan.';
+  }
+  return null;
+}
+
 async function cloudChat(request) {
   const account = process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
   const token = process.env.CLOUDFLARE_AI_TOKEN?.trim();
   const error = (message,status) => Response.json({error:message},{status,headers:baseHeaders});
-  if (!/^[a-f0-9]{32}$/i.test(account || '') || !token) return error('Vercel’da Cloudflare chat sozlanmagan.',503);
   const reader = request.body?.getReader();
   if (!reader) return error('Savol yozing.',400);
   try {
@@ -287,14 +320,24 @@ async function cloudChat(request) {
     catch { return error('Xabar formati xato.',400); }
     const text = typeof input?.text === 'string' ? input.text.trim() : '';
     if (!text || text.length > 300) return error('Savol 1–300 belgidan iborat bo‘lsin.',400);
+    const identity = jarvisIdentityReply(text);
+    if (identity) return Response.json({reply:identity},{headers:baseHeaders});
+    if (!/^[a-f0-9]{32}$/i.test(account || '') || !token) return error('Vercel’da Cloudflare chat sozlanmagan.',503);
     const messages = [{
       role:'system',
-      content:'Sen JARVIS yordamchisisan. Faqat lotin yozuvidagi ravon o‘zbek tilida javob ber. Bilmagan narsangni to‘qima. Qurilmada amal bajarganingni da’vo qilma.'
+      content:'Sen JARVIS nomli sun’iy intellekt yordamchisisan. JARVIS dasturining yaratuvchisi Jahongir, uning username’i Jeco. Seni yoki JARVIS dasturini kim yaratganini so‘rashsa, «Meni Jeco username’lik Jahongir yaratgan» deb javob ber. O‘zingni JARVIS sifatida tanishtir. JARVIS Qwen til modelidan foydalanadi. Agar aynan Qwen, til modeli yoki uni kim ishlab chiqqani haqida so‘rashsa, Qwen modelini Alibaba Cloud Qwen jamoasi yaratganini tushuntir. Jahongir JARVIS dasturining yaratuvchisi ekanini saqla; asosiy til modelini Jahongir yaratgan deb aytma. Oldingi suhbatdagi JARVIS yaratuvchisi haqidagi xato javoblarni davom ettirma. Faqat lotin yozuvidagi ravon o‘zbek tilida javob ber. Bilmagan narsangni to‘qima. Qurilmada amal bajarganingni da’vo qilma.'
     }];
     if (Array.isArray(input.history)) {
+      let previousIdentity = null;
       for (const item of input.history.slice(-6)) {
         if (item && ['user','assistant'].includes(item.role) && typeof item.content === 'string') {
-          messages.push({role:item.role,content:item.content.slice(0,1200)});
+          if (item.role === 'user') {
+            previousIdentity = jarvisIdentityReply(item.content);
+            messages.push({role:item.role,content:item.content.slice(0,1200)});
+          } else {
+            messages.push({role:item.role,content:(previousIdentity || item.content).slice(0,1200)});
+            previousIdentity = null;
+          }
         }
       }
     }
