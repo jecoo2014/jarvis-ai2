@@ -199,6 +199,35 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   body:has(#jarvis-history[open]) .desktop-layout{margin-left:275px}
   #jarvis-history{width:275px}
 }
+
+[hidden]{display:none!important}
+.voice-bar{display:flex;gap:7px;align-items:center;flex-wrap:wrap;width:100%;font:500 13px/1.45 system-ui,sans-serif}
+.voice-bar button{min-height:34px;padding:6px 12px;border:1px solid #435b80;background:#162337;color:#c6ddff;border-radius:20px;cursor:pointer}
+.voice-bar button:hover,.voice-bar button:focus-visible{background:#233f66;color:white}
+.voice-bar button:disabled{opacity:.6;cursor:default}
+.voice-bar [data-speech-status]{color:#a6ceff;flex:1 1 135px;min-width:0}
+.voice-bar [data-speech-status]:empty{display:none}
+[data-mic]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+[data-mic].jarvis-mic-active{background:#75e3cd;color:#052b2b;outline:3px solid #75e3cd4d;box-shadow:0 0 20px #38dfc755}
+.voice-preview{position:relative;width:100%;height:0;z-index:2}
+[data-transcript]{position:absolute;inset:auto 0 0;background:#102438;border:1px solid #4886bf;box-shadow:0 -8px 20px #0a142350;border-radius:15px;padding:12px 16px;max-width:100%;pointer-events:none}
+[data-transcript] strong{display:flex;gap:.5rem;align-items:center;color:#8ed9cf;font:600 12px/1.4 system-ui;letter-spacing:.07em}
+[data-transcript] strong:before{content:'';display:block;width:8px;height:8px;border-radius:50%;background:#67ead2}
+[data-transcript] output{font:500 18px/1.45 system-ui;overflow-wrap:anywhere;color:#f6fbff;display:block;margin-top:4px;max-height:5.8em;overflow:auto}
+@media(max-width:767px){
+  .mobile-layout>div>header{flex-wrap:wrap}
+  .mobile-layout [data-composer]{position:sticky!important;bottom:0;z-index:4}
+  .voice-bar{font-size:12px}
+  .voice-bar button{min-height:36px}
+  .mobile-layout [data-windows-status]{font-size:11px}
+  [data-transcript] output{font-size:16px}
+}
+@media(max-width:410px){
+  .mobile-layout header>span:has([data-windows-status]){display:none}
+}
+@media(min-width:768px) and (max-width:1023px){
+  .desktop-layout main{grid-template-columns:1fr}
+}
 </style></head>
 <body class="bg-dark-surface text-dark-on-surface font-body antialiased selection:bg-electric-blue selection:text-dark-on-primary-container"><div class="desktop-layout">
 
@@ -280,6 +309,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <!-- Chat Stream -->
           <div data-log role="log" aria-label="Suhbat" class="flex flex-col gap-gutter-md"></div>
 <form data-composer class="flex flex-col items-center gap-gutter-sm pt-gutter-sm">
+<div class="voice-preview"><div data-transcript hidden><strong>SIZ AYTAYOTGAN GAP</strong><output aria-live="polite" aria-atomic="true"></output></div></div>
       <div class="w-full max-w-3xl flex items-center gap-gutter-md">
         <!-- Text Input Bar -->
         <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="min-w-0 flex-1 flex items-center gap-gutter-sm rounded-full bg-dark-surface-container-low border border-dark-outline-variant px-gutter-md py-gutter-sm focus-within:border-electric-blue">
@@ -301,8 +331,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </div>
 
       <span id="mic-hint" data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">
-        Gapirish uchun mikrofonni bosib turing
+        Gapni tugatgach tugmani qo‘yib yuboring
       </span>
+    <div class="voice-bar"><button type="button" data-sound-test>Ovozni sinash</button><button type="button" data-replay title="Oxirgi javobni eshitish">Qayta tinglash</button><span data-speech-status role="status"></span></div>
     </form>
 
 <!-- Quick Command Chips -->
@@ -366,7 +397,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
         <div class="flex flex-col gap-gutter-xs">
           <h1 data-greeting data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-md-mobile" class="font-display text-display-md-mobile text-dark-on-surface text-balance">Salom! Bugun nima qilamiz?</h1>
-          <span data-design-text-token="label-sm" class="font-label text-label-sm text-electric-blue">Tinglashga tayyor</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-electric-blue" data-speech-top>O‘zbekcha ovoz</span>
         </div>
       </section>
 
@@ -383,6 +414,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <!-- Chat Panel -->
       <section id="panel-chat" class="flex flex-col gap-gutter-md flex-1"><div data-log role="log" aria-label="Suhbat" class="flex flex-col gap-gutter-sm"></div>
 <form data-composer class="flex flex-col items-center gap-gutter-sm pt-gutter-sm border-t border-dark-outline-variant">
+<div class="voice-preview"><div data-transcript hidden><strong>SIZ AYTAYOTGAN GAP</strong><output aria-live="polite" aria-atomic="true"></output></div></div>
       <div class="w-full flex items-center gap-gutter-sm">
         <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="min-w-0 flex-1 flex items-center gap-gutter-xs rounded-full bg-dark-surface-container-low border border-dark-outline-variant px-gutter-md py-gutter-sm focus-within:border-electric-blue">
           <span class="sr-only font-body text-label-lg" data-design-text-token="label-lg">JARVIS’ga yozing</span>
@@ -393,7 +425,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <span class="material-symbols-outlined">mic</span>
         </button><button type="submit" aria-label="Yuborish" class="rounded-full p-2 text-electric-blue"><span class="material-symbols-outlined" aria-hidden="true">send</span></button>
       </div>
-    <span data-status role="status" class="text-label-sm text-dark-on-surface-variant">Tinglashga tayyor</span></form>
+    <span data-status role="status" class="text-label-sm text-dark-on-surface-variant">Tinglashga tayyor</span><div class="voice-bar"><button type="button" data-sound-test>Ovozni sinash</button><button type="button" data-replay title="Oxirgi javobni eshitish">Qayta tinglash</button><span data-speech-status role="status"></span></div>
+    </form>
 
 
         <!-- Quick Command Chips -->
@@ -430,7 +463,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <input type="file" id="jarvis-history-file" accept=".json,application/json" hidden>
 </div>
 <p id="jarvis-quota" aria-label="Kunlik AI limiti"></p>
-</dialog><script id="jarvis-runtime">const synthesis = window.speechSynthesis;
+</dialog><script id="jarvis-runtime">const LOCAL_VOICE_ROOT = '';
+const synthesis = window.speechSynthesis;
 const cloudMic = '__JARVIS_CLOUD_MIC__' === 'true';
 const cloudVoice = '__JARVIS_CLOUD_VOICE__' === 'true';
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -460,8 +494,6 @@ for (const img of all('img')) {
   if (img.complete && !img.naturalWidth) fallback();
 }
 const companion = 'http://127.0.0.1:18765';
-let voicePlayback;
-let voiceRequest;
 async function localRequest(path, payload = {}, signal = AbortSignal.timeout(40000)) {
   const response = await fetch(companion + path, {
     method: 'POST', cache: 'no-store', headers: {'Content-Type':'application/json'},
@@ -475,98 +507,301 @@ async function localRequest(path, payload = {}, signal = AbortSignal.timeout(400
   return response;
 }
 let playbackContext;
-function enablePlaybackBoost() {
-  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContextClass) return;
+const AudioClass = window.AudioContext || window.webkitAudioContext;
+function unlockVoice() {
+  if (!AudioClass) return;
   try {
-    playbackContext ??= new AudioContextClass();
-    if (playbackContext.state !== 'running') {
-      void playbackContext.resume().catch(() => {});
-    }
-  } catch {
-    // Native playback remains available.
-  }
+    if (!playbackContext || playbackContext.state === 'closed') playbackContext = new AudioClass();
+    if (playbackContext.state !== 'running') playbackContext.resume().catch(() => {});
+  } catch {}
 }
-window.addEventListener('pointerdown', enablePlaybackBoost, {passive:true});
-window.addEventListener('keydown', enablePlaybackBoost);
+for (const name of ['pointerdown','pointerup','keydown','click']) {
+  window.addEventListener(name, event => {
+    if (event.target.closest?.('[data-composer],[data-voice],[data-quick-cmd],[data-sound-test],[data-replay],[data-windows-status]')) unlockVoice();
+  },{capture:true,passive:true});
+}
 
-function boostReplyAudio(player) {
-  if (playbackContext?.state !== 'running') return () => {};
-  let source;
-  let boost;
-  let limiter;
-  try {
-    boost = playbackContext.createGain();
-    boost.gain.value = 2;
-    limiter = playbackContext.createDynamicsCompressor();
-    limiter.threshold.value = -9;
-    limiter.knee.value = 6;
-    limiter.ratio.value = 12;
-    limiter.attack.value = 0.003;
-    limiter.release.value = 0.12;
-    boost.connect(limiter);
-    limiter.connect(playbackContext.destination);
-    source = playbackContext.createMediaElementSource(player);
-    source.connect(boost);
-  } catch {
-    if (source) source.connect(playbackContext.destination);
+// Ovoz TTS v1 by OvozAI (Apache 2.0), ONNX Runtime Web (MIT).
+// Only static files are downloaded. Neither text nor audio is sent to these hosts.
+function startUzbekWorker() {
+  const tts = 'https://huggingface.co/ali10x/ovoz-tts-v1/resolve/6db443b3c1984bcdf5a8f026af08c02c19206851/';
+  const ortCdn = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/';
+  const alternate = 'https://unpkg.com/onnxruntime-web@1.22.0/dist/';
+  const assets = [
+    ['ort.wasm.min.mjs','6ef726f355b791129f7ddf3f62e7877a16b9b777abe87004b8ab306e6b9cf265'],
+    ['ort-wasm-simd-threaded.mjs','30dd851d9c00622940500f71ddd2ff8820c5cb65270816080175b958705385a8'],
+    ['ort-wasm-simd-threaded.wasm','71aef04959c5c1b6de461b6538e2058e306610034a85aad2742d0c7fd4533fe4'],
+    ['uz-frontend.mjs','3a4138e5e678533ceb5c90320b91356c20c63ae8ffe293f4b190e60cb95ac570'],
+    ['ovoz-tts-v1.onnx','5dda4e4d24a0079c1c0fc4a0800e7ee87bffdfeb1cbb394a75830224f7806574']
+  ];
+  async function verified(bytes,hash) {
+    const value = await crypto.subtle.digest('SHA-256',bytes);
+    return Array.from(new Uint8Array(value), b => b.toString(16).padStart(2,'0')).join('') === hash;
   }
-  return () => {
-    source?.disconnect();
-    boost?.disconnect();
-    limiter?.disconnect();
+  async function resource([file,hash],cache,root) {
+    const key = 'https://jarvis-ovoz.invalid/' + hash;
+    try {
+      const saved = await cache?.match(key);
+      if (saved) {
+        const data = await saved.arrayBuffer();
+        if (await verified(data,hash)) return data;
+        await cache.delete(key);
+      }
+    } catch {}
+    const hosts = file.startsWith('ort') ? [ortCdn, alternate] : [tts, tts.replace(/resolve\/[^/]+\//,'resolve/main/')];
+    if (root) hosts.unshift(root);
+    for (const base of hosts) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 65000);
+      try {
+        const res = await fetch(base + file, {credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});
+        if (!res.ok) continue;
+        const bytes = await res.arrayBuffer();
+        if (!await verified(bytes,hash)) continue;
+        try { await cache?.put(key,new Response(bytes)); } catch {}
+        return bytes;
+      } catch {} finally { clearTimeout(timeout); }
+    }
+    throw new Error('asset');
+  }
+  let engine;
+  async function load(root) {
+    let cache;
+    try { cache = await caches.open('jarvis-ovoz-uz-1'); } catch {}
+    let loaded = 0;
+    const [ortFile, glue, wasm, frontFile, weights] = await Promise.all(assets.map(async entry => {
+      const bytes = await resource(entry,cache,root);
+      loaded += bytes.byteLength;
+      postMessage({progress:Math.max(1,Math.round(100*loaded/32652139))});
+      return bytes;
+    }));
+    const urls = [];
+    function fileUrl(bytes,type='text/javascript') {
+      const url = URL.createObjectURL(new Blob([bytes],{type}));
+      urls.push(url);
+      return url;
+    }
+    try {
+      const ort = await import(fileUrl(ortFile));
+      const front = await import(fileUrl(frontFile));
+      ort.env.wasm.numThreads = 1;
+      ort.env.wasm.proxy = false;
+      ort.env.wasm.wasmPaths = {mjs:fileUrl(glue),wasm:fileUrl(wasm,'application/wasm')};
+      const session = await ort.InferenceSession.create(weights,{executionProviders:['wasm']});
+      return {ort,front,session};
+    } finally { urls.forEach(url=>URL.revokeObjectURL(url)); }
+  }
+  function* parts(front,raw) {
+    const cleaned = raw.replace(/```[\s\S]*?```/g,' Kod suhbatda berilgan. ')
+      .replace(/\[([^\]]+)\]\(https?:\/\/[^)]+\)/gi,'$1').replace(/https?:\/\/\S+/gi,' havola ')
+      .replace(/\bAI\b/g,'sun’iy intellekt').replace(/youtube/gi,'yutub').replace(/github/gi,'git hab')
+      .replace(/\bgoogle\b/gi,'gugl').replace(/\bwindows\b/gi,'vindous')
+      .replace(/[\d ]{13,}/g, seq => seq.replace(/\d(?: *\d){12,}/g, x=>x.replace(/ /g,'').split('').join(' ')))
+      .replace(/(^|\s)[−-](?=\d)/g,'$1minus ').replace(/(\d)\.(\d{1,3})(?!\d)/g,'$1,$2')
+      .replace(/(\d)\s*\+\s*(?=\d)/g,'$1 qo‘shuv ').replace(/=/g,' teng ')
+      .replace(/[#*_~`|]/g,' ');
+    for (let sentence of front.splitSentences(cleaned)) {
+      if (!/[a-zA-Z0-9\u0400-\u04FF]/.test(sentence)) continue;
+      try { sentence=front.spoken(sentence); } catch { sentence=sentence.replace(/\d/g,d=>' '+d+' '); }
+      while (sentence) {
+        let end = Math.min(174,sentence.length);
+        if (end < sentence.length) {
+          const cut = sentence.lastIndexOf(' ',end);
+          if (cut > 45) end = cut;
+        }
+        const part = sentence.slice(0,end);
+        sentence=sentence.slice(end).trim();
+        if (!/[a-zA-Z0-9\u0400-\u04FF]/.test(part)) continue;
+        const tokenized = front.phonemize(part);
+        if (tokenized.ids.length > front.MAX_TOKENS) throw new Error('length');
+        yield tokenized;
+      }
+    }
+  }
+  let latest=0;
+  self.onmessage = async ({data:{id,text,root}}) => {
+    latest = id;
+    if (!text) return;
+    try {
+      engine ??= load(root);
+      const {ort,front,session} = await engine;
+      if (latest!==id) return;
+      const vec = values => new ort.Tensor('int64',BigInt64Array.from(values,BigInt),[1,values.length]);
+      const num = x => new ort.Tensor('float32',Float32Array.of(x),[1]);
+      let count=0;
+      for (const {ids,stress} of parts(front,text)) {
+        if (latest!==id) return;
+        const result = await session.run({tokens:vec(ids),stress:vec(stress),voice:new ort.Tensor('int64',BigInt64Array.of(0n),[1]),
+          speed:num(1),pitch_shift:num(0),pitch_range:num(1)});
+        const samples=result.audio.data.slice();
+        result.audio.dispose();
+        result.durations?.dispose();
+        if (latest!==id) return;
+        let energy=0;
+        for (let i=0;i<samples.length;i++) energy+=samples[i]*samples[i];
+        const rms = Math.sqrt(energy/samples.length);
+        if (!(rms>0.00001) || !Number.isFinite(rms)) throw new Error('silent');
+        const gain = Math.min(5,0.19/rms);
+        for (let i=0;i<samples.length;i++) samples[i]=.97*Math.tanh(gain*samples[i]);
+        postMessage({id,samples},[samples.buffer]);
+        count++;
+        await new Promise(resolve=>setTimeout(resolve,0));
+      }
+      if (!count) throw new Error('empty');
+      postMessage({id,done:true});
+    } catch (err) {
+      if (id===latest) postMessage({id,failed:true});
+    }
   };
 }
 
+let speechWorker, utterance, sequence = 0;
+const testPhrase='Salom! Men Jarvisman. Ovozim eshitilyaptimi?';
+function voiceStatus(text) {
+  all('[data-speech-status]').forEach(node=>node.textContent=text);
+}
+function voiceButtons(playing) {
+  all('[data-sound-test]').forEach(btn=>btn.textContent=playing?'To‘xtatish':'Ovozni sinash');
+}
 function stopVoice() {
-  voiceRequest?.abort();
-  voicePlayback?.pause();
-  synthesis?.cancel();
+  sequence++;
+  const job=utterance;
+  utterance=null;
+  if (job) {
+    clearTimeout(job.timer);
+    job.cancel.abort();
+    for (const node of job.nodes) { try { node.stop(); node.disconnect(); } catch {} }
+    if (job.native) synthesis?.cancel();
+    speechWorker?.postMessage({id:sequence});
+  }
+  voiceButtons(false);
+  voiceStatus(speakEnabled?'':'Ovoz o‘chiq');
+}
+function finishVoice(job,status='') {
+  if (job!==utterance) return;
+  clearTimeout(job.timer);
+  utterance=null;
+  voiceButtons(false);
+  voiceStatus(status);
+}
+function enqueueAudio(job,buffer) {
+  if (job!==utterance) return;
+  const ctx=playbackContext;
+  if (ctx?.state!=='running') throw new Error('paused');
+  const source=ctx.createBufferSource();
+  source.buffer=buffer;
+  source.connect(ctx.destination);
+  const start=Math.max(ctx.currentTime+.025,job.next);
+  source.onended=()=>{
+    source.disconnect();
+    job.nodes.delete(source);
+    if (!job.nodes.size && job.done) finishVoice(job);
+  };
+  source.start(start);
+  job.nodes.add(source);
+  job.next=start+buffer.duration+.09;
+  job.started=true;
+  voiceStatus('JARVIS gapiryapti…');
+}
+function nativeVoice(job) {
+  if (job!==utterance) return;
+  const fail=()=>finishVoice(job,'Ovoz yuklanmadi. Internetni tekshirib, «Qayta tinglash»ni bosing.');
+  const voice = synthesis?.getVoices().find(item=>/^uz(?:[-_]|$)/i.test(item.lang));
+  if (!voice || !window.SpeechSynthesisUtterance) return fail();
+  try {
+    job.native=true;
+    const line = new SpeechSynthesisUtterance(job.text);
+    line.voice=voice; line.lang=voice.lang; line.volume=1;
+    line.onstart=()=>{ if(job===utterance){clearTimeout(job.timer);voiceStatus('JARVIS gapiryapti…');} };
+    line.onend=()=>finishVoice(job);
+    line.onerror=fail;
+    job.timer=setTimeout(()=>{ if(job===utterance){synthesis.cancel();fail();} },6000);
+    synthesis.speak(line);
+  } catch { fail(); }
+}
+async function fallbackVoice(job) {
+  if (job!==utterance || job.fallback) return;
+  job.fallback=true;
+  clearTimeout(job.timer);
+  speechWorker?.terminate();
+  speechWorker=null;
+  if (job.started) {
+    job.done=true;
+    voiceStatus('Ovoz uzildi. Qayta tinglab ko‘ring.');
+    if (!job.nodes.size) finishVoice(job,'Ovoz uzildi. Qayta tinglab ko‘ring.');
+    return;
+  }
+  if (cloudVoice && playbackContext?.state==='running') {
+    try {
+      job.timer=setTimeout(()=>job.cancel.abort(),14000);
+      const res=await fetch('/api/jarvis?route=cloud-speech',{method:'POST',headers:{'Content-Type':'text/plain'},body:job.text.slice(0,2500),signal:job.cancel.signal});
+      if (!res.ok) throw new Error('tts');
+      const buffer=await playbackContext.decodeAudioData(await res.arrayBuffer());
+      clearTimeout(job.timer);
+      if (job!==utterance) return;
+      job.done=true;
+      enqueueAudio(job,buffer);
+      return;
+    } catch { clearTimeout(job.timer); }
+  }
+  nativeVoice(job);
+}
+function makeVoiceWorker() {
+  const blob=new Blob(['('+startUzbekWorker.toString()+')()'],{type:'text/javascript'});
+  const url=URL.createObjectURL(blob);
+  let worker;
+  try { worker=new Worker(url); } finally { URL.revokeObjectURL(url); }
+  worker.onerror = error=>{
+    error.preventDefault();
+    if (worker===speechWorker && utterance) void fallbackVoice(utterance);
+  };
+  worker.onmessage=({data})=>{
+    const job=utterance;
+    if (!job || worker!==speechWorker) return;
+    if (data.progress!=null && !job.started) {
+      voiceStatus(data.progress>=100?'Ovoz tayyorlanmoqda…':'Ovoz yuklanmoqda · '+data.progress+'%');
+      return;
+    }
+    if (data.id!==job.id) return;
+    if (data.failed) return void fallbackVoice(job);
+    if (data.done) {
+      clearTimeout(job.timer);
+      job.done=true;
+      if (!job.nodes.size) finishVoice(job);
+    } else if (data.samples) {
+      try {
+        const sound=playbackContext.createBuffer(1,data.samples.length,24000);
+        sound.copyToChannel(data.samples,0);
+        enqueueAudio(job,sound);
+      } catch {
+        stopVoice();
+        voiceStatus('Ovozga ruxsat berish uchun «Qayta tinglash»ni bosing.');
+      }
+    }
+  };
+  return worker;
 }
 async function readReply(text) {
   stopVoice();
-  const controller = new AbortController();
-  voiceRequest = controller;
-  try {
-    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(18000)]);
-    const spoken = text.slice(0,2500);
-    const response = cloudVoice
-      ? await fetch('/api/jarvis?route=cloud-speech',{method:'POST',headers:{'Content-Type':'text/plain'},body:spoken,signal})
-      : await localRequest('/speech',{text:spoken},signal);
-    if (!response.ok) throw new Error('Azure Speech javob bermadi.');
-    const blob = await response.blob();
-    if (controller.signal.aborted) return;
-    const source = URL.createObjectURL(blob);
-    const player = new Audio(source);
-    player.volume = 1;
-    const disconnect = boostReplyAudio(player);
-    const release = () => {
-      disconnect();
-      URL.revokeObjectURL(source);
-    };
-    for (const event of ['ended', 'pause', 'error']) player.addEventListener(event, release, {once:true});
-    voicePlayback = player;
-    try { await player.play(); } catch (error) { release(); throw error; }
-  } catch (error) {
-    if (controller.signal.aborted || !speakEnabled) return;
-    const voices = synthesis?.getVoices() || [];
-    const voice = voices.find(item => /^uz(?:-|$)/i.test(item.lang));
-    if (!voice || !synthesis || !window.SpeechSynthesisUtterance) {
-      setStatus(error.message.includes('Azure Speech')
-        ? error.message
-        : 'O‘zbekcha ovoz mavjud emas. Windows yordamchisi va Azure Speech sozlamalarini tekshir.');
-      return;
-    }
-    const speech = new SpeechSynthesisUtterance(text);
-    speech.lang = voice.lang;
-    speech.voice = voice;
-    speech.volume = 1;
-    speech.onerror = () => {
-      if (!controller.signal.aborted) setStatus('Brauzer ovozni ijro qila olmadi. Matn javobi chatda.');
-    };
-    synthesis.speak(speech);
+  if (!speakEnabled || !text?.trim()) return;
+  unlockVoice();
+  const job={id:sequence,cancel:new AbortController(),nodes:new Set(),text:text.trim(),next:0};
+  utterance=job;
+  voiceButtons(true);
+  voiceStatus(speechWorker?'Ovoz tayyorlanmoqda…':'Ovoz yuklanmoqda… Birinchi marta 33 MB gacha.');
+  if (!playbackContext) return nativeVoice(job);
+  if (playbackContext.state!=='running') {
+    await Promise.race([playbackContext.resume().catch(()=>{}),new Promise(r=>setTimeout(r,950))]);
+    if (job!==utterance) return;
+    if (playbackContext.state!=='running') return finishVoice(job,'«Qayta tinglash»ni bosing va brauzerda ovozga ruxsat bering.');
   }
+  try {
+    speechWorker ??= makeVoiceWorker();
+    job.timer=setTimeout(()=>{void fallbackVoice(job);},140000);
+    speechWorker.postMessage({id:job.id,text:job.text,root:LOCAL_VOICE_ROOT});
+  } catch { await fallbackVoice(job); }
 }
+
 let windowsCheck;
 function checkWindows(showMessage = false) {
   if (windowsCheck) return windowsCheck;
@@ -577,12 +812,10 @@ function checkWindows(showMessage = false) {
       const response = await localRequest('/status', {}, AbortSignal.timeout(6000));
       const status = await response.json();
       if (status.windows !== true) throw new Error('Yordamchi tasdiqlanmadi.');
-      if (showMessage) message(status.ai
-        ? 'Windows yordamchisi ulandi. «Kalkulyatorni och» yoki «Bloknotni och» deb sinab ko‘r.'
-        : 'Windows yordamchisi ulandi. AI uchun yordamchi oynasiga xizmat tokenini kiritish kerak.');
+      if (showMessage) message('Windows yordamchisi ulandi. «Kalkulyatorni och» yoki «Bloknotni och» deb sinab ko‘ring.');
     } catch {
       labels.forEach(label => label.textContent = 'Windows: Ulanmagan');
-      if (showMessage) message('Yordamchi javob bermadi. Start-JARVIS oynasida «JARVIS Windows assistant is ready» chiqishi kerak. Saytni Chrome yoki Edge’da alohida varaqda ochib tekshir.', 'system');
+      if (showMessage) message('Windows yordamchisi ulanmagan. Suhbat va o‘zbekcha ovoz undan mustaqil ishlaydi.', 'system');
     } finally {
       windowsCheck = null;
     }
@@ -664,7 +897,7 @@ function chatRow(chat) {
   remove.textContent = '×';
   remove.setAttribute('aria-label', select.textContent + ' suhbatini o‘chirish');
   select.addEventListener('click', () => {
-    if (busy) { chatNotice.textContent = 'Joriy buyruq tugashini kut.'; return; }
+    if (busy || listeningNow) { chatNotice.textContent = 'Joriy buyruq tugashini kut.'; return; }
     activeChat = chat;
     saveChats();
     renderConversation();
@@ -672,7 +905,7 @@ function chatRow(chat) {
     if (drawer.open && !wideHistory.matches) drawer.close();
   });
   remove.addEventListener('click', () => {
-    if (busy) { chatNotice.textContent = 'Joriy buyruq tugashini kut.'; return; }
+    if (busy || listeningNow) { chatNotice.textContent = 'Joriy buyruq tugashini kut.'; return; }
     if (!window.confirm('«' + select.textContent + '» suhbati o‘chirilsinmi?')) return;
     chats = chats.filter(item => item !== chat);
     if (activeChat === chat) {
@@ -796,6 +1029,7 @@ function showImage(entry, log) {
 }
 
 function renderConversation() {
+  if (utterance) stopVoice();
   for (const log of logs) {
     log.replaceChildren();
     for (const entry of activeChat.entries) {
@@ -958,7 +1192,7 @@ function setupChatHistory() {
     void importHistory(file);
   });
   document.getElementById('jarvis-new-chat').addEventListener('click', () => {
-    if (busy) { chatNotice.textContent = 'Joriy buyruq tugashini kut.'; return; }
+    if (busy || listeningNow) { chatNotice.textContent = 'Joriy buyruq tugashini kut.'; return; }
     activeChat = activeChat.entries.length ? createChat() : activeChat;
     chatSearch.value = '';
     chatNotice.textContent = '';
@@ -1003,7 +1237,7 @@ function message(text, sender = 'jarvis', link) {
     log.append(messageElement(entry));
     log.scrollTop = log.scrollHeight;
   }
-  if (sender === 'jarvis' && speakEnabled && !link) void readReply(text);
+  if (sender === 'jarvis' && speakEnabled && !listeningNow) void readReply(text);
 }
 
 function renderTasks() {
@@ -1072,7 +1306,7 @@ function getWindowsAppCommand(text) {
 let youtubeOpenedByWindows = false;
 
 async function openTab(url, label, fromVoice = false) {
-  if (fromVoice && url === youtubeUrl) {
+  if (fromVoice && url === youtubeUrl && /Windows|Win32|Win64/i.test(navigator.userAgentData?.platform || navigator.platform || '')) {
     try {
       await localRequest('/youtube', {}, AbortSignal.timeout(5000));
       youtubeOpenedByWindows = true;
@@ -1098,7 +1332,8 @@ async function openTab(url, label, fromVoice = false) {
 }
 
 async function run(raw, fromVoice = false) {
-  if (busy) return;
+  if (busy || listeningNow) return;
+  stopVoice();
   busy = true;
   try { await executeCommand(raw, fromVoice); }
   finally { busy = false; }
@@ -1154,10 +1389,10 @@ async function executeCommand(raw, fromVoice) {
   if (/^vazifalar(im)?|nima qilishim kerak/.test(normalized)) {
     return message(tasks.length ? 'Vazifalaring:\n' + tasks.map((task, index) => (index + 1) + '. ' + task).join('\n') : 'Hozircha vazifalaring yo‘q.');
   }
-  if (/soat|vaqt/.test(normalized)) {
+  if (/^(?:(?:hozir|bizda)\s+)?(?:soat|vaqt)(?:\s+(?:hozir\s+)?(?:necha(?:\s+bo‘ldi|\s+bo'ldi)?|qancha|nechchi|nechada|ayt(?:ib ber)?))?[?.!]*$/i.test(normalized) || /^(soatni|vaqtni) ayt(?:ib ber)?[.?!]*$/.test(normalized)) {
     return message('Qurilmang bo‘yicha soat ' + new Intl.DateTimeFormat('uz-UZ', {hour:'2-digit',minute:'2-digit'}).format(new Date()) + '.');
   }
-  if (/sana|bugun.*kun/.test(normalized)) {
+  if (/^(?:sana(?:ni ayt)?|bugun (?:haftaning )?(?:qaysi|qanday|nechanchi) kun(?:i)?|bugun (?:nechanchi|qaysi sana)|bugungi sana)[.?!]*$/.test(normalized)) {
     return message('Bugun ' + new Intl.DateTimeFormat('uz-UZ', {dateStyle:'full'}).format(new Date()) + '.');
   }
   const youtube = /(?:^|\s)(?:you[ -]?tube|y[uo][ -]?tub(?:e)?|ютуб)(?:[' ]?ni)?(?=\s|[,.!?]|$)/i;
@@ -1260,7 +1495,7 @@ for (const form of all('[data-composer]')) {
   form.addEventListener('submit', event => {
     event.preventDefault();
     const input = form.querySelector('[data-input]');
-    if (busy || !input.value.trim()) return;
+    if (busy || listeningNow || !input.value.trim()) return;
     showTasks(false);
     run(input.value);
     input.value = '';
@@ -1271,316 +1506,338 @@ all('[data-quick-cmd]').forEach(button => button.addEventListener('click', () =>
   run(button.dataset.quickCmd || button.textContent.trim());
 }));
 const voices = all('[data-voice]');
-for (const button of voices) {
-  button.disabled = false;
-  button.setAttribute('aria-pressed', 'true');
-  button.setAttribute('aria-label', 'Ovozni o‘chirish');
-  button.title = 'Ovozni o‘chirish';
-  const icon = button.querySelector('.material-symbols-outlined');
-  if (icon) icon.textContent = 'volume_up';
-  button.addEventListener('click', () => {
-    speakEnabled = !speakEnabled;
-    voices.forEach(control => {
-      control.setAttribute('aria-pressed', String(speakEnabled));
-      control.setAttribute('aria-label', speakEnabled ? 'Ovozni o‘chirish' : 'Ovozni yoqish');
-      const icon = control.querySelector('.material-symbols-outlined');
-      if (icon) icon.textContent = speakEnabled ? 'volume_up' : 'volume_off';
-      control.title = speakEnabled ? 'Ovozni o‘chirish' : 'Ovozni yoqish';
+const testButtons = all('[data-sound-test]');
+const replayButtons = all('[data-replay]');
+let listeningNow=null;
+function setVoice(on) {
+  speakEnabled=on;
+  if (!on) stopVoice();
+  for (const control of voices) {
+    control.setAttribute('aria-pressed',String(on));
+    control.title=on?'Ovozni o‘chirish':'Ovozni yoqish';
+    control.setAttribute('aria-label',control.title);
+    const icon=control.querySelector('.material-symbols-outlined');
+    if (icon) icon.textContent=on?'volume_up':'volume_off';
+  }
+}
+setVoice(true);
+for (const control of voices) control.addEventListener('click',()=>{
+  setVoice(!speakEnabled);
+  if (speakEnabled && !listeningNow) void readReply('Ovoz yoqildi.');
+});
+for (const btn of testButtons) btn.addEventListener('click',()=>{
+  if (utterance) { stopVoice(); return; }
+  if (listeningNow) return;
+  setVoice(true);
+  void readReply(testPhrase);
+});
+for (const btn of replayButtons) btn.addEventListener('click',()=>{
+  if (listeningNow) return;
+  setVoice(true);
+  const previous=activeChat.entries.slice().reverse().find(item=>item.sender==='jarvis' && item.text);
+  void readReply(previous?.text || testPhrase);
+});
+const transcriptNodes=all('[data-transcript]');
+function showTranscript(value='') {
+  for (const node of transcriptNodes) {
+    node.hidden=!value;
+    const output=node.querySelector('output');
+    output.textContent=value;
+    output.scrollTop=output.scrollHeight;
+  }
+}
+function micState(active) {
+  for (const mic of microphones) {
+    mic.classList.toggle('jarvis-mic-active',active);
+    mic.setAttribute('aria-pressed',String(active));
+    mic.setAttribute('aria-label',active?'Gapni tugatgach qo‘yib yuboring':'Gapirish uchun bosib turing');
+    mic.querySelector('.material-symbols-outlined').textContent=active?'graphic_eq':'mic';
+  }
+  for(const button of [...testButtons,...replayButtons]) button.disabled=!!listeningNow;
+}
+function cleanHeard(text) {
+  const phrase=String(text||'').replace(/\s+/g,' ').trim();
+  if (!/[\p{L}\d]/u.test(phrase)) return '';
+  const check=phrase.toLowerCase().replace(/[,.!?،…\s]+/g,' ').trim();
+  if (/^(?:(?:oh )?thank you(?: for watching)?|thanks(?: for watching)?|subscribe|you|music|silence|subtitles by .+)$/.test(check)) return '';
+  return phrase;
+}
+function startInterim(c) {
+  if (!Recognition) return;
+  try {
+    const recognizer=c.recognition=new Recognition();
+    recognizer.lang='uz-UZ';
+    recognizer.continuous=true;
+    recognizer.interimResults=true;
+    recognizer.maxAlternatives=1;
+    c.ended=new Promise(resolve=>{
+      recognizer.onend=resolve;
+      recognizer.onerror=e=>{ c.recError=e.error; resolve(); };
     });
-    if (speakEnabled) message('Ovoz yoqildi.');
-    else stopVoice();
+    recognizer.onresult=event=>{
+      if (listeningNow!==c || c.sealed) return;
+      const results=Array.from(event.results);
+      const words=cleanHeard(results.map(r=>r[0]?.transcript?.trim()).filter(Boolean).join(' '));
+      c.preview=words;
+      c.final=results.length>0 && results.every(r=>r.isFinal) ? words : '';
+      if (words) {
+        c.partial?.abort();
+        showTranscript(words);
+      } else if (!c.released) showTranscript('Tinglayapman…');
+    };
+    if (c.stream) {
+      try { recognizer.start(c.stream.getAudioTracks()[0]); }
+      catch { recognizer.start(); }
+    } else recognizer.start();
+  } catch { c.recognition=null; c.ended=null; }
+}
+
+// Capture mono PCM for the same authenticated transcription endpoint.
+// The microphone is never routed to the speakers.
+async function capturePcm(c) {
+  const context=c.context;
+  const source=c.source=context.createMediaStreamSource(c.stream);
+  function append(samples) {
+    if (listeningNow!==c || c.released || c.frames>=context.sampleRate*15) return;
+    c.blocks.push(samples);
+    c.frames+=samples.length;
+  }
+  if (context.audioWorklet && window.AudioWorkletNode) {
+    const program=`class JarvisMono extends AudioWorkletProcessor {
+      constructor(){super();this.chunk=new Float32Array(1024);this.used=0}
+      process(inputs) {
+        const channel=inputs[0][0];
+        if(channel) {
+          for(const v of channel) {
+            this.chunk[this.used++]=v;
+            if(this.used===this.chunk.length) {
+              this.port.postMessage(this.chunk,[this.chunk.buffer]);
+              this.chunk=new Float32Array(1024);this.used=0;
+            }
+          }
+        }
+        return true;
+      }
+    }
+    registerProcessor('jarvis-mono',JarvisMono);`;
+    const url=URL.createObjectURL(new Blob([program],{type:'text/javascript'}));
+    try {
+      await context.audioWorklet.addModule(url);
+      if (c.released) return;
+      c.node=new AudioWorkletNode(context,'jarvis-mono');
+      c.node.port.onmessage=e=>append(e.data);
+    } catch {} finally {URL.revokeObjectURL(url);}
+  }
+  if (c.released) return;
+  if (!c.node) {
+    c.node=context.createScriptProcessor(2048,1,1);
+    c.node.onaudioprocess=e=>append(e.inputBuffer.getChannelData(0).slice());
+  }
+  source.connect(c.node);
+  c.node.connect(context.destination);
+  c.hasPcm=true;
+}
+function wavSnapshot(c) {
+  const rate=c.context.sampleRate;
+  const length=Math.min(240000,Math.floor(c.frames*16000/rate));
+  if (length<3400) return;
+  const input=new Float32Array(c.frames);
+  let pos=0;
+  for (const block of c.blocks) { input.set(block,pos); pos+=block.length; }
+  const wav=new ArrayBuffer(44+length*2);
+  const data=new DataView(wav);
+  function label(offset,name){for(let i=0;i<name.length;i++)data.setUint8(offset+i,name.charCodeAt(i));}
+  label(0,'RIFF');data.setUint32(4,wav.byteLength-8,true);label(8,'WAVE');label(12,'fmt ');
+  data.setUint32(16,16,true);data.setUint16(20,1,true);data.setUint16(22,1,true);
+  data.setUint32(24,16000,true);data.setUint32(28,32000,true);data.setUint16(32,2,true);
+  data.setUint16(34,16,true);label(36,'data');data.setUint32(40,length*2,true);
+  let power=0,active=0;
+  for (let i=0;i<length;i++) {
+    const start=Math.floor(i*rate/16000), end=Math.max(start+1,Math.floor((i+1)*rate/16000));
+    let sum=0;
+    for(let j=start;j<end;j++) sum+=input[j];
+    const x=Math.max(-1,Math.min(1,sum/(end-start)));
+    power+=x*x;
+    if (i%320===319) { if (power/320>0.000004) active++; power=0; }
+    data.setInt16(44+2*i,x*(x<0?32768:32767),true);
+  }
+  return active>=3?wav:undefined;
+}
+async function transcribe(wav,controller,ms) {
+  const deadline=setTimeout(()=>controller.abort(),ms);
+  try {
+    const response=await fetch('/api/jarvis?route=transcribe',{
+      method:'POST',headers:{'Content-Type':'audio/wav'},body:wav,signal:controller.signal
+    });
+    if (response.status===401) throw new Error('Qayta kiring va mikrofonni yana sinab ko‘ring.');
+    if (response.status===429) throw new Error('Ovozni tanish xizmati band. Birozdan keyin urinib ko‘ring.');
+    if (response.status===422) return '';
+    if (!response.ok) throw new Error('Ovozni tanib bo‘lmadi. Qayta gapirib ko‘ring.');
+    return cleanHeard((await response.json()).text);
+  } catch (error) {
+    if (error.name==='AbortError' || error instanceof TypeError) throw new Error('Ovozni tanish xizmati bilan aloqa uzildi. Qayta urinib ko‘ring.');
+    throw error;
+  } finally {clearTimeout(deadline);}
+}
+async function cloudPreview(c) {
+  if (c.released || listeningNow!==c || c.partial || c.preview || c.attempts>=3) return;
+  const wav=wavSnapshot(c);
+  if (!wav) return;
+  c.attempts++;
+  c.partial=new AbortController();
+  try {
+    const text=await transcribe(wav,c.partial,5000);
+    if (text && !c.preview && !c.released && listeningNow===c) showTranscript(text);
+  } catch {} finally { c.partial=null; }
+}
+function stopCapture(c,cancel=false) {
+  clearTimeout(c.deadline);
+  clearInterval(c.peek);
+  c.partial?.abort();
+  try { cancel?c.recognition?.abort():c.recognition?.stop(); } catch {}
+  try { c.node?.disconnect(); c.source?.disconnect(); c.node?.port?.close(); } catch {}
+  c.stream?.getTracks().forEach(track=>track.stop());
+  if (c.context && c.context.state!=='closed') c.context.close().catch(()=>{});
+}
+function endListening(c,status) {
+  if (listeningNow!==c) return;
+  c.sealed=true;
+  listeningNow=null;
+  micState(false);
+  showTranscript();
+  setStatus(status);
+}
+const micReady='Gapirish uchun mikrofonni bosib turing.';
+async function releaseMic(cancel=false) {
+  const c=listeningNow;
+  if (!c) return;
+  if (c.released) {
+    if (cancel) {
+      c.finalCall?.abort();
+      endListening(c,'Ovozli xabar bekor qilindi.');
+    }
+    return;
+  }
+  c.released=true;
+  micState(false);
+  stopCapture(c,cancel || !c.ready);
+  if (cancel || !c.ready) {
+    endListening(c,cancel?'Ovozli xabar bekor qilindi.':'Ruxsat berilgach mikrofonni yana bosib turing.');
+    return;
+  }
+  setStatus('Gapingizni aniqlayapman…');
+  try {
+    if (c.ended) await Promise.race([c.ended,new Promise(r=>setTimeout(r,c.hasPcm?650:1800))]);
+    if (listeningNow!==c) return;
+    c.sealed=true;
+    let heard=c.final;
+    if (!heard && c.hasPcm) {
+      const wav=wavSnapshot(c);
+      if (wav) {
+        c.finalCall=new AbortController();
+        try { heard=await transcribe(wav,c.finalCall,15000); }
+        catch(error) { if (!c.preview) throw error; }
+      }
+    }
+    if (listeningNow!==c) return;
+    if (!heard && c.preview) {
+      // Unconfirmed words can be corrected, never run a partial command.
+      const input=all('[data-input]').find(n=>n.getClientRects().length);
+      if(input && !input.value && c.preview.length<=input.maxLength) {
+        input.value=c.preview;
+        endListening(c,'Matnni tekshirib, «Yuborish»ni bosing.');
+        return;
+      }
+    }
+    if (!heard) throw new Error(c.recError==='not-allowed' && !c.hasPcm?'Mikrofonga ruxsat bering.':'Gapni aniq eshitmadim. Yana gapirib ko‘ring.');
+    if (heard.length>300) throw new Error('Gap juda uzun. Qisqaroq qilib ayting.');
+    if (busy || activeChat.id!==c.chatId) throw new Error('Suhbat o‘zgardi yoki boshqa javob tayyorlanmoqda. Gapni takrorlang.');
+    endListening(c,micReady);
+    showTasks(false);
+    await run(heard,true);
+  } catch (error) { endListening(c,error.message||'Yana gapirib ko‘ring.'); }
+}
+async function beginMic(pointer) {
+  if (listeningNow || busy) return;
+  const canRecord=!!(cloudMic && navigator.mediaDevices?.getUserMedia && AudioClass);
+  if (!Recognition && !canRecord) {
+    setStatus('Mikrofon ishlashi uchun saytni HTTPS orqali Chrome’da oching.');
+    return;
+  }
+  stopVoice();
+  const c=listeningNow={pointer,chatId:activeChat.id,blocks:[],frames:0,attempts:0};
+  setStatus('Mikrofon ishga tushmoqda…');
+  micState(true);
+  if (canRecord) {
+    try {
+      c.context=new AudioClass();
+      c.context.resume().catch(()=>{});
+      c.stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+      if (c.released) { stopCapture(c,true); return; }
+      startInterim(c);
+      await capturePcm(c);
+    } catch (err) {
+      if (c.released) return;
+      if (err.name==='NotAllowedError' || err.name==='NotFoundError') {
+        stopCapture(c,true);
+        endListening(c,err.name==='NotFoundError'?'Mikrofon topilmadi. Qurilmani tekshiring.':'Sayt sozlamalarida mikrofonga ruxsat bering.');
+        return;
+      }
+      if (!c.recognition) startInterim(c);
+    }
+  } else startInterim(c);
+  if (c.released) { stopCapture(c,true); return; }
+  if (!c.recognition && !c.hasPcm) {
+    stopCapture(c,true);
+    endListening(c,'Mikrofon ochilmadi. Ruxsatni tekshiring va qayta urinib ko‘ring.');
+    return;
+  }
+  c.ready=true;
+  if (!c.preview) showTranscript('Tinglayapman…');
+  setStatus('Tinglayapman… gapni tugatgach qo‘yib yuboring.');
+  if(c.hasPcm) c.peek=setInterval(()=>void cloudPreview(c),c.recognition?3100:2200);
+  c.deadline=setTimeout(()=>{if(listeningNow===c)void releaseMic();},14500);
+}
+for (const mic of microphones) {
+  mic.style.touchAction='none';
+  mic.addEventListener('pointerdown',e=>{
+    if (!e.isPrimary || e.button!==0 || listeningNow || busy) return;
+    e.preventDefault();
+    try { mic.setPointerCapture(e.pointerId); } catch {}
+    void beginMic(e.pointerId);
+  });
+  mic.addEventListener('keydown',e=>{
+    if (![' ','Enter'].includes(e.key)) return;
+    e.preventDefault();
+    if (!e.repeat) void beginMic('key');
+  });
+  mic.addEventListener('keyup',e=>{
+    if ([' ','Enter'].includes(e.key) && listeningNow?.pointer==='key') void releaseMic();
+  });
+  mic.addEventListener('blur',()=>{ if(listeningNow?.pointer==='key')void releaseMic(true); });
+  mic.addEventListener('contextmenu',e=>e.preventDefault());
+  mic.addEventListener('lostpointercapture',e=>{
+    if (e.pointerId===listeningNow?.pointer && !listeningNow.released) void releaseMic(true);
   });
 }
-function installCloudMicrophone() {
-  let capture;
-  let processing = false;
-  function release() {
-    if (!capture || capture.released) return;
-    capture.released = true;
-    if (capture.recorder?.state === 'recording') capture.recorder.stop();
-  }
+for (const type of ['pointerup','pointercancel']) window.addEventListener(type,e=>{
+  if (listeningNow?.pointer===e.pointerId) void releaseMic(type==='pointercancel');
+},{capture:true});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'){void releaseMic(true);stopVoice();}});
+window.addEventListener('blur',()=>{if (listeningNow?.ready && !listeningNow.released) void releaseMic(true);});
+document.addEventListener('visibilitychange',()=>{if(document.hidden && listeningNow) void releaseMic(true);});
+window.addEventListener('pagehide',()=>{void releaseMic(true);stopVoice();});
+micState(false);
+setStatus(micReady);
 
-  async function finish(current) {
-    clearTimeout(current.timer);
-    current.stream.getTracks().forEach(track => track.stop());
-    capture = null;
-    processing = true;
-    setStatus('Gapni taniyapman…');
-    try {
-      const bytes = await new Blob(current.chunks).arrayBuffer();
-      const decoded = await current.audio.decodeAudioData(bytes);
-      const frames = Math.min(240000, Math.ceil(decoded.duration * 16000));
-      const offline = new OfflineAudioContext(1, frames, 16000);
-      const source = offline.createBufferSource();
-      source.buffer = decoded;
-      source.connect(offline.destination);
-      source.start();
-      const mono = (await offline.startRendering()).getChannelData(0);
-      const wav = new ArrayBuffer(44 + mono.length * 2);
-      const data = new DataView(wav);
-      function label(offset, name) {
-        for (let i = 0; i < name.length; i++) data.setUint8(offset + i,name.charCodeAt(i));
-      }
-      label(0,'RIFF');
-      data.setUint32(4,wav.byteLength - 8,true);
-      label(8,'WAVE');
-      label(12,'fmt ');
-      data.setUint32(16,16,true);
-      data.setUint16(20,1,true);
-      data.setUint16(22,1,true);
-      data.setUint32(24,16000,true);
-      data.setUint32(28,32000,true);
-      data.setUint16(32,2,true);
-      data.setUint16(34,16,true);
-      label(36,'data');
-      data.setUint32(40,mono.length * 2,true);
-      for (let i = 0; i < mono.length; i++) {
-        const sample = Math.max(-1,Math.min(1,mono[i]));
-        data.setInt16(44 + i * 2, sample * (sample < 0 ? 32768 : 32767),true);
-      }
-      const response = await fetch('/api/jarvis?route=transcribe',{
-        method:'POST', headers:{'Content-Type':'audio/wav'}, body:wav,
-        signal:AbortSignal.timeout(15000)
-      });
-      const result = await response.json();
-      if (!response.ok || !result.text?.trim()) throw new Error(result.error || 'Gap tanilmadi.');
-      setStatus('Gapirish uchun mikrofonni bosib tur.');
-      await run(result.text,true);
-    } catch (error) {
-      setStatus(error.message || 'Mikrofonga qayta urin.');
-    } finally {
-      processing = false;
-      void current.audio.close().catch(() => {});
-    }
-  }
-
-  async function begin() {
-    if (capture || processing || busy) return;
-    stopVoice();
-    const current = {chunks:[], released:false};
-    capture = current;
-    try {
-      current.audio = new AudioContext();
-      current.stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
-      if (current.released) {
-        current.stream.getTracks().forEach(track => track.stop());
-        void current.audio.close();
-        capture = null;
-        setStatus('Mikrofon tayyor. Gapirish uchun yana bosib tur.');
-        return;
-      }
-      current.recorder = new MediaRecorder(current.stream);
-      current.recorder.addEventListener('dataavailable', event => {
-        if (event.data.size) current.chunks.push(event.data);
-      });
-      current.recorder.addEventListener('stop', () => { void finish(current); },{once:true});
-      current.recorder.start();
-      current.timer = setTimeout(release,14000);
-      setStatus('Tinglayapman… gapni tugatgach qo‘yib yubor.');
-    } catch {
-      current.stream?.getTracks().forEach(track => track.stop());
-      void current.audio?.close().catch(() => {});
-      capture = null;
-      setStatus('Mikrofon ochilmadi. Saytga mikrofon ruxsatini ber.');
-    }
-  }
-
-  for (const mic of microphones) {
-    mic.style.touchAction = 'none';
-    mic.addEventListener('pointerdown', event => {
-      if (!event.isPrimary || event.button !== 0) return;
-      event.preventDefault();
-      mic.setPointerCapture(event.pointerId);
-      void begin();
-    });
-    for (const type of ['pointerup','pointercancel','lostpointercapture']) {
-      mic.addEventListener(type,release);
-    }
-    mic.addEventListener('keydown', event => {
-      if (![' ','Enter'].includes(event.key)) return;
-      event.preventDefault();
-      if (!event.repeat) void begin();
-    });
-    mic.addEventListener('keyup', event => {
-      if ([' ','Enter'].includes(event.key)) release();
-    });
-    mic.addEventListener('contextmenu',event => event.preventDefault());
-  }
-  window.addEventListener('blur',release);
-}
-
-if (cloudMic && navigator.mediaDevices?.getUserMedia && window.MediaRecorder && window.AudioContext && window.OfflineAudioContext) {
-  installCloudMicrophone();
-} else if (!Recognition) {
-  microphones.forEach(mic => mic.addEventListener('click', () => {
-    setStatus('Bu brauzerda mikrofon orqali gapni tanish mavjud emas. Buyruqni yoz yoki Chrome’da och.');
-  }));
-} else {
-  const recognition = new Recognition();
-  recognition.lang = 'uz-UZ';
-  recognition.maxAlternatives = 5;
-  const Phrase = window.SpeechRecognitionPhrase;
-  let useCommandHints = false;
-  if (typeof Phrase === 'function' && 'phrases' in recognition) {
-    try {
-      recognition.phrases = [
-        new Phrase('YouTube’ni och', 3),
-        new Phrase('yutubeni och', 2),
-        new Phrase('YouTube’ni yop', 3),
-        new Phrase('Kalkulyatorni och', 2),
-        new Phrase('Bloknotni och', 2),
-        new Phrase('GitHub’ni och', 2)
-      ];
-      useCommandHints = true;
-    } catch {
-      // Continue with the browser's default recognition.
-    }
-  }
-  recognition.interimResults = true;
-  recognition.continuous = true;
-  let listening = false;
-  let started = false;
-  let released = false;
-  let finalResults = [];
-  let preview = '';
-  let ended = true;
-  let submitted = false;
-  let finishTimer;
-  let retryWithoutHints = false;
-  let outcome = '';
-  function indicate(active) {
-    microphones.forEach(mic => {
-      mic.classList.toggle('jarvis-mic-active', active);
-      mic.setAttribute('aria-label', active ? 'Gapni tugatgach qo‘yib yubor' : 'Gapirish uchun bosib tur');
-      mic.querySelector('.material-symbols-outlined').textContent = active ? 'graphic_eq' : 'mic';
-    });
-  }
-  recognition.onstart = () => {
-    started = true;
-    if (released) recognition.stop();
-    else setStatus('Tinglayapman… gapni tugatgach qo‘yib yubor.');
-  };
-  recognition.onresult = event => {
-    const results = Array.from(event.results);
-    finalResults = results.filter(result => result.isFinal);
-    preview = results.map(result => result[0].transcript.trim()).join(' ');
-    if (released && results.length && results.every(result => result.isFinal)) submitSpeech();
-    if (!released && preview) setStatus('Eshitilyapti: ' + preview);
-  };
-  function finishTranscript() {
-    const transcript = preview || finalResults.map(result => result[0].transcript.trim()).join(' ').trim();
-    const alternatives = finalResults.length === 1
-      ? Array.from(finalResults[0], option => option.transcript.trim())
-      : [transcript];
-    if (!transcript) return;
-    if (busy) {
-      const input = all('[data-input]').find(field => field.getClientRects().length);
-      if (input && !input.value.trim()) input.value = transcript.slice(0, input.maxLength);
-      outcome = 'JARVIS oldingi javobni tayyorlayapti.';
-      return;
-    }
-    const windowsCommand = alternatives.find(option => getWindowsAppCommand(option));
-    const command = alternatives.some(isYouTubeOpenCommand)
-      ? 'YouTube’ni och'
-      : windowsCommand || transcript;
-    outcome = '';
-    showTasks(false);
-    void run(command, true);
-  }
-  recognition.onerror = event => {
-    if (event.error === 'phrases-not-supported' && useCommandHints) {
-      recognition.phrases = [];
-      useCommandHints = false;
-      retryWithoutHints = !released;
-      return;
-    }
-    outcome = event.error === 'not-allowed' ? 'Mikrofonga ruxsat ber yoki buyruqni yoz.' : 'Ovoz tanilmadi. Qayta urin yoki buyruqni yoz.';
-  };
-  function submitSpeech() {
-    if (!released || submitted) return;
-    submitted = true;
-    clearTimeout(finishTimer);
-    listening = false;
-    setStatus(outcome || (preview ? 'Gapirish uchun mikrofonni bosib tur.' : 'Gap eshitilmadi. Yana bosib turib gapir.'));
-    if (preview) finishTranscript();
-    if (outcome) setStatus(outcome);
-  }
-  recognition.onend = () => {
-    ended = true;
-    started = false;
-    indicate(false);
-    if (retryWithoutHints) {
-      retryWithoutHints = false;
-      if (!released) {
-        listening = false;
-        begin();
-        return;
-      }
-    }
-    if (released) submitSpeech();
-    else setStatus(outcome || 'Gapni yuborish uchun qo‘yib yubor.');
-  };
-  function begin() {
-    if (listening || !ended || busy) return;
-    outcome = '';
-    finalResults = [];
-    preview = '';
-    submitted = false;
-    released = false;
-    stopVoice();
-    try {
-      recognition.start();
-      ended = false;
-      listening = true;
-      indicate(true);
-    } catch {
-      setStatus('Mikrofonni ochib bo‘lmadi. Buyruqni yoz.');
-    }
-  }
-  function release() {
-    if (!listening || released) return;
-    released = true;
-    indicate(false);
-    setStatus('Gapni taniyapman…');
-    if (ended) {
-      submitSpeech();
-      return;
-    }
-    finishTimer = setTimeout(submitSpeech, 750);
-    if (started) recognition.stop();
-  }
-
-  for (const mic of microphones) {
-    mic.style.touchAction = 'none';
-    mic.setAttribute('aria-label', 'Gapirish uchun bosib tur');
-    mic.addEventListener('pointerdown', event => {
-      if (!event.isPrimary || event.button !== 0 || listening || busy) return;
-      event.preventDefault();
-      mic.setPointerCapture(event.pointerId);
-      begin();
-    });
-    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-      mic.addEventListener(type, event => { if (event.isPrimary) release(); });
-    }
-    mic.addEventListener('keydown', event => {
-      if (event.key !== ' ' && event.key !== 'Enter') return;
-      event.preventDefault();
-      if (!event.repeat) begin();
-    });
-    mic.addEventListener('keyup', event => {
-      if (event.key !== ' ' && event.key !== 'Enter') return;
-      event.preventDefault();
-      release();
-    });
-    mic.addEventListener('blur', release);
-    mic.addEventListener('contextmenu', event => event.preventDefault());
-  }
-  window.addEventListener('blur', release);
-}
 all('[data-windows-status]').forEach(label => label.addEventListener('click', () => { void checkWindows(true); }));
 setupChatHistory();
-window.addEventListener('focus', () => { void checkWindows(); });
-void checkWindows();
+if (/Windows|Win32|Win64/i.test(navigator.userAgentData?.platform || navigator.platform || '')) {
+  window.addEventListener('focus', () => { void checkWindows(); });
+  void checkWindows();
+} else {
+  all('[data-windows-status]').forEach(button=>button.parentElement.hidden=true);
+}
 renderTasks();
 function greet(name) {
   const hour = new Date().getHours();
