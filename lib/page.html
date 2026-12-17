@@ -279,17 +279,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
           <!-- Chat Stream -->
           <div data-log role="log" aria-label="Suhbat" class="flex flex-col gap-gutter-md"></div>
-<div class="jarvis-voice-practice">
-  <label>Mikrofon rejimi
-    <select data-voice-mode class="bg-dark-surface-container-high">
-      <option value="commands">Buyruq va suhbat</option>
-      <option value="letters">Harf</option>
-      <option value="numbers">Son</option>
-    </select>
-  </label>
-  <button type="button" data-practice hidden>Mashqni boshlash</button>
-  <span data-practice-status aria-live="polite"></span>
-</div>
 <form data-composer class="flex flex-col items-center gap-gutter-sm pt-gutter-sm">
       <div class="w-full max-w-3xl flex items-center gap-gutter-md">
         <!-- Text Input Bar -->
@@ -393,17 +382,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       <!-- Chat Panel -->
       <section id="panel-chat" class="flex flex-col gap-gutter-md flex-1"><div data-log role="log" aria-label="Suhbat" class="flex flex-col gap-gutter-sm"></div>
-<div class="jarvis-voice-practice">
-  <label>Mikrofon rejimi
-    <select data-voice-mode class="bg-dark-surface-container-high">
-      <option value="commands">Buyruq va suhbat</option>
-      <option value="letters">Harf</option>
-      <option value="numbers">Son</option>
-    </select>
-  </label>
-  <button type="button" data-practice hidden>Mashqni boshlash</button>
-  <span data-practice-status aria-live="polite"></span>
-</div>
 <form data-composer class="flex flex-col items-center gap-gutter-sm pt-gutter-sm border-t border-dark-outline-variant">
       <div class="w-full flex items-center gap-gutter-sm">
         <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="min-w-0 flex-1 flex items-center gap-gutter-xs rounded-full bg-dark-surface-container-low border border-dark-outline-variant px-gutter-md py-gutter-sm focus-within:border-electric-blue">
@@ -454,7 +432,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 <p id="jarvis-quota" aria-label="Kunlik AI limiti"></p>
 </dialog><script id="jarvis-runtime">const synthesis = window.speechSynthesis;
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-const storageKey = 'jeco-jarvis-tasks-v1';
+const accountStorage = '__JARVIS_ACCOUNT_STORAGE__';
+const storageKey = 'jeco-jarvis-tasks-v1' + ':' + accountStorage;
 let tasks = [];
 let completed = [];
 let speakEnabled = true;
@@ -585,8 +564,8 @@ function showTasks(show) {
 chatTab.addEventListener('click', () => showTasks(false));
 tasksTab.addEventListener('click', () => showTasks(true));
 showTasks(false);
-const chatKey = 'jarvis-chat-history-v1';
-const limitKey = 'jarvis-daily-usage-v1';
+const chatKey = 'jarvis-chat-history-v1' + ':' + accountStorage;
+const limitKey = 'jarvis-daily-usage-v1' + ':' + accountStorage;
 const dailyLimits = {chat:30, image:5};
 const tashkentDate = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Tashkent', year:'numeric', month:'2-digit', day:'2-digit'});
 const drawer = document.getElementById('jarvis-history');
@@ -710,7 +689,7 @@ async function refundUsage(type, day) {
 
 function imageStore() {
   if (!imageDatabase) imageDatabase = new Promise((resolve, reject) => {
-    const request = indexedDB.open('jarvis-history-images', 1);
+    const request = indexedDB.open('jarvis-history-images:' + accountStorage, 1);
     request.onupgradeneeded = () => request.result.createObjectStore('images');
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
@@ -1035,102 +1014,6 @@ function getWindowsAppCommand(text) {
   return /^(kalkulyator|calculator)$/.test(match[1]) ? 'calculator' : 'notepad';
 }
 
-const spokenLetters = {
-  be: 'B', de: 'D', ef: 'F', ge: 'G', ha: 'H', je: 'J', ka: 'K',
-  el: 'L', em: 'M', en: 'N', pe: 'P', er: 'R', es: 'S', te: 'T',
-  ve: 'V', iks: 'X', ye: 'Y', ze: 'Z'
-};
-const spokenNumbers = {
-  nol: 0, bir: 1, ikki: 2, uch: 3, tort: 4, besh: 5, olti: 6,
-  yetti: 7, sakkiz: 8, toqqiz: 9, on: 10, yigirma: 20, ottiz: 30,
-  qirq: 40, ellik: 50, oltmish: 60, yetmish: 70, sakson: 80, toqson: 90
-};
-
-function recognizeSingleValue(value, mode) {
-  const word = value.normalize('NFKC').toLowerCase().trim()
-    .replace(/[’‘ʻʼ']/g, '').replace(/[.!?,]+$/, '').trim();
-
-  if (mode === 'letters') {
-    if (/^(?:[abdefghijklmnopqrstuvxyz]|sh|ch|ng)$/.test(word)) {
-      return word.toUpperCase();
-    }
-    return Object.hasOwn(spokenLetters, word) ? spokenLetters[word] : null;
-  }
-
-  if (/^\d+$/.test(word)) return word;
-  if (Object.hasOwn(spokenNumbers, word)) return String(spokenNumbers[word]);
-  const [tens, units, extra] = word.split(/\s+/);
-  if (extra || !Object.hasOwn(spokenNumbers, tens) || !Object.hasOwn(spokenNumbers, units)) {
-    return null;
-  }
-  const base = spokenNumbers[tens];
-  const digit = spokenNumbers[units];
-  return base >= 10 && digit >= 1 && digit <= 9 ? String(base + digit) : null;
-}
-
-let voiceMode = 'commands';
-let expectedValue = '';
-let practiceCount = 0;
-let practiceCorrect = 0;
-
-function choosePracticeTarget() {
-  const values = voiceMode === 'letters'
-    ? ['A', 'B', 'D', 'E', 'K', 'M', 'N', 'S', 'T', 'SH', 'CH']
-    : ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '12', '25', '48'];
-  const candidates = values.filter(value => value !== expectedValue);
-  return candidates[Math.floor(Math.random() * candidates.length)];
-}
-
-function updatePractice() {
-  for (const select of all('[data-voice-mode]')) select.value = voiceMode;
-  for (const button of all('[data-practice]')) {
-    button.hidden = voiceMode === 'commands';
-    button.textContent = expectedValue ? 'Keyingi mashq' : 'Mashqni boshlash';
-  }
-  for (const label of all('[data-practice-status]')) {
-    label.textContent = expectedValue
-      ? 'Ayting: ' + expectedValue + ' · To‘g‘ri: ' + practiceCorrect + '/' + practiceCount
-      : '';
-  }
-}
-
-function handlePractice(alternatives, mode) {
-  const value = alternatives.map(option => recognizeSingleValue(option, mode))
-    .find(option => option !== null);
-  if (expectedValue) {
-    practiceCount++;
-    if (value === expectedValue) {
-      practiceCorrect++;
-      const previous = expectedValue;
-      expectedValue = choosePracticeTarget();
-      message('To‘g‘ri: ' + previous + '. Keyingisi: ' + expectedValue + '.');
-    } else {
-      message(value ? 'Eshitdim: ' + value + '. Yana ' + expectedValue + ' deb ayt.'
-        : 'Qayta urin. ' + expectedValue + ' deb ayt.');
-    }
-    updatePractice();
-    return;
-  }
-  message(value !== undefined ? value
-    : mode === 'letters' ? 'Bitta harfni aniq ayt.' : 'Sonni qayta ayt.');
-}
-
-for (const select of all('[data-voice-mode]')) {
-  select.addEventListener('change', () => {
-    voiceMode = select.value;
-    expectedValue = '';
-    practiceCount = 0;
-    practiceCorrect = 0;
-    updatePractice();
-  });
-}
-for (const button of all('[data-practice]')) {
-  button.addEventListener('click', () => {
-    expectedValue = choosePracticeTarget();
-    updatePractice();
-  });
-}
-
 let youtubeOpenedByWindows = false;
 
 async function openTab(url, label, fromVoice = false) {
@@ -1396,10 +1279,6 @@ if (!Recognition) {
       ? Array.from(finalResults[0], option => option.transcript.trim())
       : [transcript];
     if (!transcript) return;
-    if (voiceMode !== 'commands') {
-      handlePractice(alternatives, voiceMode);
-      return;
-    }
     if (busy) {
       const input = all('[data-input]').find(field => field.getClientRects().length);
       if (input && !input.value.trim()) input.value = transcript.slice(0, input.maxLength);
