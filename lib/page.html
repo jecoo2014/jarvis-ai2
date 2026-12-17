@@ -435,7 +435,7 @@ const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 const storageKey = 'jeco-jarvis-tasks-v1';
 let tasks = [];
 let completed = [];
-let speakEnabled = false;
+let speakEnabled = true;
 
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
@@ -493,16 +493,21 @@ async function readReply(text) {
     try { await player.play(); } catch (error) { release(); throw error; }
   } catch (error) {
     if (controller.signal.aborted || !speakEnabled) return;
-    const voice = synthesis?.getVoices().find(item => /^uz(?:-|$)/i.test(item.lang));
-    if (!voice) {
+    const voices = synthesis?.getVoices() || [];
+    const voice = voices.find(item => /^uz(?:-|$)/i.test(item.lang))
+      || voices.find(item => /^tr(?:-|$)/i.test(item.lang));
+    if (!synthesis || !window.SpeechSynthesisUtterance) {
       setStatus(error.message.includes('Azure Speech')
         ? error.message
         : 'O‘zbekcha ovoz mavjud emas. Windows yordamchisi va Azure Speech sozlamalarini tekshir.');
       return;
     }
     const speech = new SpeechSynthesisUtterance(text);
-    speech.lang = 'uz-UZ';
-    speech.voice = voice;
+    speech.lang = voice?.lang || navigator.language || 'uz-UZ';
+    if (voice) speech.voice = voice;
+    speech.onerror = () => {
+      if (!controller.signal.aborted) setStatus('Brauzer ovozni ijro qila olmadi. Matn javobi chatda.');
+    };
     synthesis.speak(speech);
   }
 }
@@ -993,25 +998,25 @@ function isYouTubeOpenCommand(text) {
     .replace(/[’‘ʻʼ'`]/g, '')
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()
-    .replace(/^jarvis +/, '');
+    .replace(/^(?:jarvis|джарвис|darruf) +/, '');
   const site = '(?:you *tube|yu *tub[eé]?|yo *tub[eé]?|ютуб[еэ]?)(?: *(?:n[iy]|ни))?';
-  const action = '(?:och(?:ib +ber|ing|gin)?|оч(?:иб +бер|инг|гин)?)';
+  const action = '(?:och(?:ib +ber|ing|gin)?|оч(?:иб +бер|инг|гин)?|open)';
   return new RegExp(`^(?:${site} +${action}|${action} +${site})(?: +iltimos)?$`, 'u').test(phrase);
 }
 let youtubeOpenedByWindows = false;
 
 async function openTab(url, label, fromVoice = false) {
+  if (fromVoice && url === youtubeUrl) {
+    try {
+      await localRequest('/youtube', {}, AbortSignal.timeout(5000));
+      youtubeOpenedByWindows = true;
+      return message('YouTube ochildi.');
+    } catch {
+      // Try opening the link in the browser when the local assistant is unavailable.
+    }
+  }
   const tab = window.open('about:blank', '_blank');
   if (!tab) {
-    if (fromVoice && url === 'https://www.youtube.com/') {
-      try {
-        await localRequest('/youtube', {}, AbortSignal.timeout(5000));
-        youtubeOpenedByWindows = true;
-        return message('YouTube Windows yordamchisi orqali ochildi.');
-      } catch {
-        return message('Chrome ovozli buyruqdan yangi varaq ochishni blokladi. Quyidagi havolani bos yoki yangilangan Windows yordamchisini ishlat.', 'jarvis', {url, label:'YouTube’ni ochish'});
-      }
-    }
     message('Brauzer yangi varaqni blokladi. Havolani bos.', 'jarvis', {url, label});
     return;
   }
@@ -1184,11 +1189,18 @@ all('[data-quick-cmd]').forEach(button => button.addEventListener('click', () =>
 const voices = all('[data-voice]');
 for (const button of voices) {
   button.disabled = false;
+  button.setAttribute('aria-pressed', 'true');
+  button.setAttribute('aria-label', 'Ovozni o‘chirish');
+  button.title = 'Ovozni o‘chirish';
+  const icon = button.querySelector('.material-symbols-outlined');
+  if (icon) icon.textContent = 'volume_up';
   button.addEventListener('click', () => {
     speakEnabled = !speakEnabled;
     voices.forEach(control => {
       control.setAttribute('aria-pressed', String(speakEnabled));
       control.setAttribute('aria-label', speakEnabled ? 'Ovozni o‘chirish' : 'Ovozni yoqish');
+      const icon = control.querySelector('.material-symbols-outlined');
+      if (icon) icon.textContent = speakEnabled ? 'volume_up' : 'volume_off';
       control.title = speakEnabled ? 'Ovozni o‘chirish' : 'Ovozni yoqish';
     });
     if (speakEnabled) message('Ovoz yoqildi.');
