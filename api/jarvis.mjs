@@ -262,6 +262,60 @@ function login(error = '', signup = false, codeView = false) {
   }});
 }
 
+async function cloudChat(request) {
+  const account = process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
+  const token = process.env.CLOUDFLARE_AI_TOKEN?.trim();
+  const error = (message,status) => Response.json({error:message},{status,headers:baseHeaders});
+  if (!/^[a-f0-9]{32}$/i.test(account || '') || !token) return error('Vercel’da Cloudflare chat sozlanmagan.',503);
+  const reader = request.body?.getReader();
+  if (!reader) return error('Savol yozing.',400);
+  try {
+    let size = 0;
+    const chunks = [];
+    for (;;) {
+      const {done,value} = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > 16000) {
+        await reader.cancel();
+        return error('Xabar juda uzun.',413);
+      }
+      chunks.push(value);
+    }
+    let input;
+    try { input = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+    catch { return error('Xabar formati xato.',400); }
+    const text = typeof input?.text === 'string' ? input.text.trim() : '';
+    if (!text || text.length > 300) return error('Savol 1–300 belgidan iborat bo‘lsin.',400);
+    const messages = [{
+      role:'system',
+      content:'Sen JARVIS yordamchisisan. Faqat lotin yozuvidagi ravon o‘zbek tilida javob ber. Bilmagan narsangni to‘qima. Qurilmada amal bajarganingni da’vo qilma.'
+    }];
+    if (Array.isArray(input.history)) {
+      for (const item of input.history.slice(-6)) {
+        if (item && ['user','assistant'].includes(item.role) && typeof item.content === 'string') {
+          messages.push({role:item.role,content:item.content.slice(0,1200)});
+        }
+      }
+    }
+    messages.push({role:'user',content:text});
+    const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/ai/v1/chat/completions`,{
+      method:'POST',
+      headers:{Authorization:'Bearer ' + token,'Content-Type':'application/json'},
+      body:JSON.stringify({model:'@cf/qwen/qwen3.8-27b',messages,max_tokens:600,stream:false,chat_template_kwargs:{enable_thinking:false}}),
+      signal:AbortSignal.timeout(18000)
+    });
+    if (response.status === 429) return error('Cloudflare limiti vaqtincha to‘ldi. Keyinroq urinib ko‘r.',429);
+    if ([401,403].includes(response.status)) return error('Cloudflare tokeni yoki Workers AI ruxsatini Vercel’da tekshir.',502);
+    if (!response.ok) return error('AI xizmati hozir javob bermadi.',502);
+    const reply = (await response.json()).choices?.[0]?.message?.content;
+    if (typeof reply !== 'string' || !reply.trim()) return error('AI javobi bo‘sh keldi.',502);
+    return Response.json({reply:reply.trim()},{headers:baseHeaders});
+  } catch {
+    return error('AI xizmatiga ulanib bo‘lmadi. Qayta urinib ko‘r.',502);
+  }
+}
+
 async function cloudSpeech(request, route) {
   const region = process.env.AZURE_SPEECH_REGION?.trim();
   const key = process.env.AZURE_SPEECH_KEY?.trim();
@@ -346,10 +400,10 @@ export default {
     if (request.method === 'POST' && url.pathname === '/api/jarvis' && ['email','signup','verify-code','resend-code'].includes(route)) {
       return handleEmail(request, route, secret);
     }
-    if (request.method === 'POST' && url.pathname === '/api/jarvis' && ['cloud-speech','transcribe'].includes(route)) {
+    if (request.method === 'POST' && url.pathname === '/api/jarvis' && ['cloud-chat','cloud-speech','transcribe'].includes(route)) {
       if (request.headers.get('origin') !== origin) return new Response(null,{status:403,headers:baseHeaders});
       if (!verify(readCookie(request,sessionCookie),'session',secret)) return new Response(null,{status:401,headers:baseHeaders});
-      return cloudSpeech(request,route);
+      return route === 'cloud-chat' ? cloudChat(request) : cloudSpeech(request,route);
     }
     if (request.method !== 'GET') return new Response(null, {status:405, headers:{...baseHeaders, Allow:'GET'}});
     if (url.pathname === '/api/jarvis' && (route === 'google' || url.searchParams.has('code')) && (!clientId || !clientSecret)) {
