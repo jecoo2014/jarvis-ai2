@@ -431,6 +431,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 </div>
 <p id="jarvis-quota" aria-label="Kunlik AI limiti"></p>
 </dialog><script id="jarvis-runtime">const synthesis = window.speechSynthesis;
+const cloudMic = '__JARVIS_CLOUD_MIC__' === 'true';
 const cloudVoice = '__JARVIS_CLOUD_VOICE__' === 'true';
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 const accountStorage = '__JARVIS_ACCOUNT_STORAGE__';
@@ -1344,7 +1345,7 @@ function installCloudMicrophone() {
   window.addEventListener('blur',release);
 }
 
-if (cloudVoice && navigator.mediaDevices?.getUserMedia && window.MediaRecorder && window.AudioContext && window.OfflineAudioContext) {
+if (cloudMic && navigator.mediaDevices?.getUserMedia && window.MediaRecorder && window.AudioContext && window.OfflineAudioContext) {
   installCloudMicrophone();
 } else if (!Recognition) {
   microphones.forEach(mic => mic.addEventListener('click', () => {
