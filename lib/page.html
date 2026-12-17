@@ -495,17 +495,16 @@ async function readReply(text) {
   } catch (error) {
     if (controller.signal.aborted || !speakEnabled) return;
     const voices = synthesis?.getVoices() || [];
-    const voice = voices.find(item => /^uz(?:-|$)/i.test(item.lang))
-      || voices.find(item => /^tr(?:-|$)/i.test(item.lang));
-    if (!synthesis || !window.SpeechSynthesisUtterance) {
+    const voice = voices.find(item => /^uz(?:-|$)/i.test(item.lang));
+    if (!voice || !synthesis || !window.SpeechSynthesisUtterance) {
       setStatus(error.message.includes('Azure Speech')
         ? error.message
         : 'O‘zbekcha ovoz mavjud emas. Windows yordamchisi va Azure Speech sozlamalarini tekshir.');
       return;
     }
     const speech = new SpeechSynthesisUtterance(text);
-    speech.lang = voice?.lang || navigator.language || 'uz-UZ';
-    if (voice) speech.voice = voice;
+    speech.lang = voice.lang;
+    speech.voice = voice;
     speech.onerror = () => {
       if (!controller.signal.aborted) setStatus('Brauzer ovozni ijro qila olmadi. Matn javobi chatda.');
     };
