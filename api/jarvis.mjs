@@ -178,6 +178,7 @@ function login(error = '', signup = false) {
   </style><main><h1>${heading}</h1>${google}${detail ? '<p role="status">' + detail + '</p>' : ''}${form}</main></html>`;
 
   return new Response(html, {status:error === 'setup' ? 503 : 200, headers:{...baseHeaders,'Content-Type':'text/html; charset=utf-8',
+    'Referrer-Policy': 'same-origin',
     'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
   }});
 }
