@@ -266,8 +266,13 @@ async function cloudSpeech(request, route) {
   const region = process.env.AZURE_SPEECH_REGION?.trim();
   const key = process.env.AZURE_SPEECH_KEY?.trim();
   const json = (error, status) => Response.json({error},{status,headers:baseHeaders});
-  if (!region || !/^[a-z0-9]{2,32}$/.test(region) || !key) return json('Saytda Azure Speech sozlanmagan.',503);
   const recognition = route === 'transcribe';
+  const account = process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
+  const token = process.env.CLOUDFLARE_AI_TOKEN?.trim();
+  const whisper = recognition && /^[a-f0-9]{32}$/i.test(account || '') && token;
+  if (!whisper && (!region || !/^[a-z0-9]{2,32}$/.test(region) || !key)) {
+    return json('Ovoz xizmati sozlanmagan.',503);
+  }
   const maxBytes = recognition ? 500000 : 8000;
   const reader = request.body?.getReader();
   if (!reader) return json('So‘rov bo‘sh.',400);
@@ -291,6 +296,20 @@ async function cloudSpeech(request, route) {
     if (recognition) {
       if (bytes.length < 46 || bytes.toString('ascii',0,4) !== 'RIFF' ||
           bytes.toString('ascii',8,12) !== 'WAVE') return json('Ovoz formati mos kelmadi.',400);
+      if (whisper) {
+        const url = `https://api.cloudflare.com/client/v4/accounts/${account}/ai/run/@cf/openai/whisper-large-v3-turbo`;
+        const reply = await fetch(url,{
+          method:'POST',
+          headers:{Authorization:'Bearer ' + token,'Content-Type':'application/json'},
+          body:JSON.stringify({audio:bytes.toString('base64'),language:'uz',task:'transcribe',vad_filter:true}),
+          signal:AbortSignal.timeout(12000)
+        });
+        if (!reply.ok) return json('Cloudflare ovozni taniy olmadi.',reply.status === 429 ? 429 : 502);
+        const data = await reply.json();
+        const text = data.result?.text?.trim();
+        if (!text) return json('Gap eshitilmadi. Yana urinib ko‘ring.',422);
+        return Response.json({text},{headers:baseHeaders});
+      }
       endpoint = `https://${region}.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language=uz-UZ`;
       headers['Content-Type'] = 'audio/wav; codecs=audio/pcm; samplerate=16000';
       body = bytes;
@@ -396,6 +415,10 @@ export default {
     }
     if (profileRoute) return Response.json({name:session.name},{headers:baseHeaders});
     const accountStorage = createHmac('sha256',secret).update('storage:' + session.sub).digest('hex');
-    return new Response(page.replace('__JARVIS_ACCOUNT_STORAGE__',accountStorage).replace('__JARVIS_CLOUD_VOICE__',String(Boolean(process.env.AZURE_SPEECH_KEY && process.env.AZURE_SPEECH_REGION))),{headers:{...baseHeaders,'Content-Type':'text/html; charset=utf-8'}});
+    return new Response(page.replace('__JARVIS_ACCOUNT_STORAGE__',accountStorage).replace('__JARVIS_CLOUD_VOICE__',String(Boolean(process.env.AZURE_SPEECH_KEY && process.env.AZURE_SPEECH_REGION)))
+      .replace('__JARVIS_CLOUD_MIC__',String(Boolean(
+        process.env.AZURE_SPEECH_KEY && process.env.AZURE_SPEECH_REGION ||
+        /^[a-f0-9]{32}$/i.test(process.env.CLOUDFLARE_ACCOUNT_ID?.trim() || '') && process.env.CLOUDFLARE_AI_TOKEN?.trim()
+      ))),{headers:{...baseHeaders,'Content-Type':'text/html; charset=utf-8'}});
   }
 };
