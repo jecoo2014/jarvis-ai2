@@ -1228,14 +1228,23 @@ async function executeCommand(raw, fromVoice) {
   if (!quotaDay) return message('Bugungi 30 ta AI javobi limiti tugadi. Limit Toshkent vaqti bilan yarim tunda yangilanadi.', 'system');
   setStatus('JARVIS javob tayyorlayapti…');
   try {
-    const response = await localRequest('/chat', {text, history:(activeChat.context || []).slice(-6)});
-    const {reply} = await response.json();
+    const payload = {text,history:(activeChat.context || []).slice(-6).map(item => ({
+      role:item.role, content:item.content.slice(0,1200)
+    }))};
+    const response = await fetch('/api/jarvis?route=cloud-chat',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(payload),signal:AbortSignal.timeout(22000)
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'AI xizmati javob bermadi.');
+    const {reply} = result;
+    if (typeof reply !== 'string' || !reply.trim()) throw new Error('AI javobi bo‘sh keldi.');
     activeChat.context = [...(activeChat.context || []), {role:'user',content:text}, {role:'assistant',content:reply}].slice(-6);
     message(reply);
   } catch (error) {
     await refundUsage('chat', quotaDay);
     message(error instanceof TypeError
-      ? 'AI uchun JARVIS Windows yordamchisini ishga tushir va tokenni o‘sha oynaga kirit.'
+      ? 'Saytdagi AI xizmatiga ulanib bo‘lmadi. Qayta urinib ko‘r.'
       : error.message, 'system');
   } finally {
     if (statusLabels.every(label => label.textContent === 'JARVIS javob tayyorlayapti…')) setStatus('Tinglashga tayyor');
