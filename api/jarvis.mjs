@@ -167,6 +167,7 @@ async function handleEmail(request, route, secret) {
 }
 
 function login(error = '', signup = false, codeView = false) {
+  const nonce = randomBytes(18).toString('base64url');
   const emailAvailable = Boolean(emailSettings());
   const googleAvailable = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
   const heading = codeView ? 'Emailni tasdiqlash' : signup ? 'Ro‘yxatdan o‘tish' : 'JARVIS’ga kirish';
@@ -209,15 +210,33 @@ function login(error = '', signup = false, codeView = false) {
     <a class="switch" href="/?view=signup">Boshqa email bilan ro‘yxatdan o‘tish</a>`;
   const form = emailAvailable && error !== 'setup' ? (codeView ? codeForm : `
     <form method="post" action="/api/jarvis?route=${signup ? 'signup' : 'email'}">
-      <label>Email<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
-      <label>Parol<input name="password" type="password"
-        autocomplete="${signup ? 'new-password' : 'current-password'}"
-        ${signup ? 'minlength="12"' : ''} maxlength="72" required></label>
-      <button type="submit">${signup ? 'Ro‘yxatdan o‘tish' : 'Email bilan kirish'}</button>
-    </form>
-    <a class="switch" href="${signup ? '/' : '/?view=signup'}">${signup ? 'Hisobingiz bormi? Kirish' : 'Hisobingiz yo‘qmi? Ro‘yxatdan o‘tish'}</a>`) : '';
+      <label for="email">Email manzili</label>
+      <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required>
+      <label for="password">Parol</label>
+      <div class="password-row">
+        <input id="password" name="password" type="password"
+          autocomplete="${signup ? 'new-password' : 'current-password'}"
+          ${signup ? 'minlength="12"' : ''} maxlength="72" required>
+        <button type="button" id="show-password" aria-controls="password" aria-pressed="false">Ko‘rsatish</button>
+      </div>
+      <button class="primary" type="submit">${signup ? 'Ro‘yxatdan o‘tish' : 'Kirish'}</button>
+    </form>`) : '';
+  const switchLink = emailAvailable && !codeView && error !== 'setup'
+    ? `<a class="switch" href="${signup ? '/' : '/?view=signup'}">${signup ? 'Hisobingiz bormi? Kirish' : 'Ro‘yxatdan o‘tish'}</a>` : '';
+  const googleOption = codeView ? '' : (form && google ? '<div class="divider">yoki</div>' : '') + google;
+  const passwordScript = form && !codeView ? `
+    <script nonce="${nonce}">
+      const button = document.getElementById('show-password');
+      const password = document.getElementById('password');
+      button.addEventListener('click', () => {
+        const visible = password.type === 'password';
+        password.type = visible ? 'text' : 'password';
+        button.setAttribute('aria-pressed', String(visible));
+        button.textContent = visible ? 'Yashirish' : 'Ko‘rsatish';
+      });
+    </script>` : '';
 
-  const html = `<!doctype html><html lang="uz"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>JARVIS · Kirish</title><style>
+  const html = `<!doctype html><html lang="uz"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>JARVIS · ${heading}</title><style>
   *{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:1rem;background:radial-gradient(circle at 50% 42%,#1b355c,#0d111a 58%);color:#edf4ff;font:1rem system-ui}
   main{width:min(100%,390px);padding:2rem;border:1px solid #3b5275;border-radius:22px;background:#151c2a;box-shadow:0 20px 70px #03091699}
   h1{font-size:2rem;margin:0 0 .75rem;letter-spacing:.12em}p{color:#c5d7ef;line-height:1.55}a{display:block;margin-top:1.25rem;color:#13294a;background:#b7d4ff;text-decoration:none;font-weight:700;padding:.8rem;border-radius:12px;text-align:center}
@@ -226,12 +245,20 @@ function login(error = '', signup = false, codeView = false) {
   input,button{font:inherit;border-radius:10px;padding:.7rem;border:1px solid #60759a}
   input{min-width:0;color:#fff;background:#101827}button{background:#b7d4ff;color:#13294a;font-weight:700;cursor:pointer}
   .google span{display:inline-grid;place-items:center;margin-right:.4rem;background:white;color:#4285f4;border-radius:50%;width:1.4rem;height:1.4rem}
+  .brand{color:#b7d4ff;font-size:1.2rem;font-weight:800;letter-spacing:.16em;margin:0 0 1rem}
+  h1{font-size:1.55rem;letter-spacing:0}
+  .password-row{display:flex;gap:.45rem}
+  .password-row input{flex:1}
+  .password-row button,.google{background:#202d43;color:#edf4ff}
+  .primary{margin-top:.4rem}
+  .divider{display:flex;align-items:center;gap:.65rem;margin-top:1rem;color:#c5d7ef;text-align:center}
+  .divider::before,.divider::after{content:'';flex:1;border-top:1px solid #3b5275}
   .switch{background:none;color:#b7d4ff;padding:.5rem}
-  </style><main><h1>${heading}</h1>${google}${detail ? '<p role="status">' + detail + '</p>' : ''}${form}</main></html>`;
+  </style><main><p class="brand">JARVIS</p><h1>${heading}</h1>${detail ? '<p role="status">' + detail + '</p>' : ''}${form}${googleOption}${switchLink}</main>${passwordScript}</html>`;
 
   return new Response(html, {status:error === 'setup' ? 503 : 200, headers:{...baseHeaders,'Content-Type':'text/html; charset=utf-8',
     'Referrer-Policy': 'same-origin',
-    'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+    'Content-Security-Policy':`default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`
   }});
 }
 
