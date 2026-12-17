@@ -621,7 +621,7 @@ tasksTab.addEventListener('click', () => showTasks(true));
 showTasks(false);
 const chatKey = 'jarvis-chat-history-v1' + ':' + accountStorage;
 const limitKey = 'jarvis-daily-usage-v1' + ':' + accountStorage;
-const dailyLimits = {chat:30, image:5};
+const dailyLimits = {chat:100, image:5};
 const tashkentDate = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Tashkent', year:'numeric', month:'2-digit', day:'2-digit'});
 const drawer = document.getElementById('jarvis-history');
 const chatList = document.getElementById('jarvis-chat-list');
@@ -1225,7 +1225,12 @@ async function executeCommand(raw, fromVoice) {
     return;
   }
   const quotaDay = await reserveUsage('chat');
-  if (!quotaDay) return message('Bugungi 30 ta AI javobi limiti tugadi. Limit Toshkent vaqti bilan yarim tunda yangilanadi.', 'system');
+  if (!quotaDay) {
+    const notice = 'Bugungi ' + dailyLimits.chat + ' ta AI javobi limiti tugadi. Limit Toshkent vaqti bilan yarim tunda yangilanadi.';
+    message(notice, 'system');
+    if (speakEnabled) void readReply(notice);
+    return;
+  }
   setStatus('JARVIS javob tayyorlayapti…');
   try {
     const payload = {text,history:(activeChat.context || []).slice(-6).map(item => ({
