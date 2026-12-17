@@ -262,6 +262,58 @@ function login(error = '', signup = false, codeView = false) {
   }});
 }
 
+async function cloudSpeech(request, route) {
+  const region = process.env.AZURE_SPEECH_REGION?.trim();
+  const key = process.env.AZURE_SPEECH_KEY?.trim();
+  const json = (error, status) => Response.json({error},{status,headers:baseHeaders});
+  if (!region || !/^[a-z0-9]{2,32}$/.test(region) || !key) return json('Saytda Azure Speech sozlanmagan.',503);
+  const recognition = route === 'transcribe';
+  const maxBytes = recognition ? 500000 : 8000;
+  const reader = request.body?.getReader();
+  if (!reader) return json('So‘rov bo‘sh.',400);
+  try {
+    let size = 0;
+    const chunks = [];
+    for (;;) {
+      const {done,value} = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > maxBytes) {
+        await reader.cancel();
+        return json('So‘rov juda uzun.',413);
+      }
+      chunks.push(value);
+    }
+    const bytes = Buffer.concat(chunks);
+    const headers = {'Ocp-Apim-Subscription-Key':key};
+    let endpoint;
+    let body;
+    if (recognition) {
+      if (bytes.length < 46 || bytes.toString('ascii',0,4) !== 'RIFF' ||
+          bytes.toString('ascii',8,12) !== 'WAVE') return json('Ovoz formati mos kelmadi.',400);
+      endpoint = `https://${region}.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language=uz-UZ`;
+      headers['Content-Type'] = 'audio/wav; codecs=audio/pcm; samplerate=16000';
+      body = bytes;
+    } else {
+      const text = bytes.toString('utf8').trim();
+      if (!text || text.length > 2500) return json('Matn uzunligini tekshiring.',400);
+      const escaped = text.replace(/[<>&]/g, char => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[char]));
+      endpoint = `https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`;
+      headers['Content-Type'] = 'application/ssml+xml';
+      headers['X-Microsoft-OutputFormat'] = 'audio-16khz-32kbitrate-mono-mp3';
+      body = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="uz-UZ"><voice name="uz-UZ-SardorNeural">${escaped}</voice></speak>`;
+    }
+    const response = await fetch(endpoint,{method:'POST',headers,body,signal:AbortSignal.timeout(12000)});
+    if (!response.ok) return json('Azure ovoz xizmati javob bermadi.',response.status === 429 ? 429 : 502);
+    if (!recognition) return new Response(response.body,{headers:{...baseHeaders,'Content-Type':'audio/mpeg'}});
+    const result = await response.json();
+    if (result.RecognitionStatus !== 'Success' || typeof result.DisplayText !== 'string') return json('Gap eshitilmadi. Yana urinib ko‘ring.',422);
+    return Response.json({text:result.DisplayText},{headers:baseHeaders});
+  } catch {
+    return json('Ovoz xizmatiga ulanib bo‘lmadi.',502);
+  }
+}
+
 export default {
   async fetch(request) {
     const url = new URL(request.url);
@@ -274,6 +326,11 @@ export default {
     const route = url.searchParams.get('route');
     if (request.method === 'POST' && url.pathname === '/api/jarvis' && ['email','signup','verify-code','resend-code'].includes(route)) {
       return handleEmail(request, route, secret);
+    }
+    if (request.method === 'POST' && url.pathname === '/api/jarvis' && ['cloud-speech','transcribe'].includes(route)) {
+      if (request.headers.get('origin') !== origin) return new Response(null,{status:403,headers:baseHeaders});
+      if (!verify(readCookie(request,sessionCookie),'session',secret)) return new Response(null,{status:401,headers:baseHeaders});
+      return cloudSpeech(request,route);
     }
     if (request.method !== 'GET') return new Response(null, {status:405, headers:{...baseHeaders, Allow:'GET'}});
     if (url.pathname === '/api/jarvis' && (route === 'google' || url.searchParams.has('code')) && (!clientId || !clientSecret)) {
@@ -339,6 +396,6 @@ export default {
     }
     if (profileRoute) return Response.json({name:session.name},{headers:baseHeaders});
     const accountStorage = createHmac('sha256',secret).update('storage:' + session.sub).digest('hex');
-    return new Response(page.replace('__JARVIS_ACCOUNT_STORAGE__',accountStorage),{headers:{...baseHeaders,'Content-Type':'text/html; charset=utf-8'}});
+    return new Response(page.replace('__JARVIS_ACCOUNT_STORAGE__',accountStorage).replace('__JARVIS_CLOUD_VOICE__',String(Boolean(process.env.AZURE_SPEECH_KEY && process.env.AZURE_SPEECH_REGION))),{headers:{...baseHeaders,'Content-Type':'text/html; charset=utf-8'}});
   }
 };
