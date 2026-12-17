@@ -474,6 +474,50 @@ async function localRequest(path, payload = {}, signal = AbortSignal.timeout(400
   all('[data-windows-status]').forEach(label => label.textContent = 'Windows: Ulangan');
   return response;
 }
+let playbackContext;
+function enablePlaybackBoost() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return;
+  try {
+    playbackContext ??= new AudioContextClass();
+    if (playbackContext.state !== 'running') {
+      void playbackContext.resume().catch(() => {});
+    }
+  } catch {
+    // Native playback remains available.
+  }
+}
+window.addEventListener('pointerdown', enablePlaybackBoost, {passive:true});
+window.addEventListener('keydown', enablePlaybackBoost);
+
+function boostReplyAudio(player) {
+  if (playbackContext?.state !== 'running') return () => {};
+  let source;
+  let boost;
+  let limiter;
+  try {
+    boost = playbackContext.createGain();
+    boost.gain.value = 2;
+    limiter = playbackContext.createDynamicsCompressor();
+    limiter.threshold.value = -9;
+    limiter.knee.value = 6;
+    limiter.ratio.value = 12;
+    limiter.attack.value = 0.003;
+    limiter.release.value = 0.12;
+    boost.connect(limiter);
+    limiter.connect(playbackContext.destination);
+    source = playbackContext.createMediaElementSource(player);
+    source.connect(boost);
+  } catch {
+    if (source) source.connect(playbackContext.destination);
+  }
+  return () => {
+    source?.disconnect();
+    boost?.disconnect();
+    limiter?.disconnect();
+  };
+}
+
 function stopVoice() {
   voiceRequest?.abort();
   voicePlayback?.pause();
@@ -494,7 +538,12 @@ async function readReply(text) {
     if (controller.signal.aborted) return;
     const source = URL.createObjectURL(blob);
     const player = new Audio(source);
-    const release = () => URL.revokeObjectURL(source);
+    player.volume = 1;
+    const disconnect = boostReplyAudio(player);
+    const release = () => {
+      disconnect();
+      URL.revokeObjectURL(source);
+    };
     for (const event of ['ended', 'pause', 'error']) player.addEventListener(event, release, {once:true});
     voicePlayback = player;
     try { await player.play(); } catch (error) { release(); throw error; }
@@ -511,6 +560,7 @@ async function readReply(text) {
     const speech = new SpeechSynthesisUtterance(text);
     speech.lang = voice.lang;
     speech.voice = voice;
+    speech.volume = 1;
     speech.onerror = () => {
       if (!controller.signal.aborted) setStatus('Brauzer ovozni ijro qila olmadi. Matn javobi chatda.');
     };
