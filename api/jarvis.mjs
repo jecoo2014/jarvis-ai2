@@ -8,6 +8,8 @@ const sessionCookie = '__Host-jarvis-session';
 const stateCookie = '__Host-jarvis-oauth';
 const sessionAge = 7 * 24 * 60 * 60;
 const stateAge = 10 * 60;
+const signupAge = 24 * 60 * 60;
+const signupCookie = '__Host-jarvis-signup';
 const baseHeaders = {'Cache-Control':'private, no-store', 'Referrer-Policy':'no-referrer', 'X-Content-Type-Options':'nosniff'};
 
 function safeEqual(left, right) {
@@ -75,11 +77,47 @@ async function emailForm(request) {
   return new URLSearchParams(body + decoder.decode());
 }
 
+function pendingSignup(request, secret) {
+  return verify(readCookie(request,signupCookie),'signup',secret);
+}
+
+async function handleSignupCode(config, request, route, form, secret) {
+  const pending = pendingSignup(request, secret);
+  if (!pending) return redirect('/?view=signup&login=signup_expired');
+
+  const resend = route === 'resend-code';
+  const token = form.get('code')?.trim();
+  if (!resend && !/^[0-9]{6}$/.test(token || '')) {
+    return redirect('/?view=code&login=code_invalid');
+  }
+
+  const response = await fetch(config.address + (resend ? '/auth/v1/resend' : '/auth/v1/verify'), {
+    method:'POST',
+    signal:AbortSignal.timeout(12000),
+    headers:{apikey:config.key, 'Content-Type':'application/json'},
+    body:JSON.stringify(resend ? {email:pending.email, type:'signup'} : {email:pending.email, type:'signup', token})
+  });
+  if (response.status === 429) return redirect('/?view=code&login=rate');
+  if (!response.ok) return redirect('/?view=code&login=' + (resend ? 'resend_failed' : 'code_invalid'));
+  if (resend) return redirect('/?view=code&login=code_sent');
+
+  const data = await response.json();
+  if (!data.user?.email_confirmed_at) return redirect('/?view=code&login=code_invalid');
+  return redirect('/?login=code_confirmed',[cookie(signupCookie,'',0)]);
+}
+
 async function handleEmail(request, route, secret) {
   const config = emailSettings();
   if (!config) return redirect('/?login=email_setup');
   const form = await emailForm(request);
   if (!form) return new Response(null, {status:403, headers:baseHeaders});
+  if (route === 'verify-code' || route === 'resend-code') {
+    try {
+      return await handleSignupCode(config,request,route,form,secret);
+    } catch {
+      return redirect('/?view=code&login=email_unavailable');
+    }
+  }
   const signup = route === 'signup';
   const email = form.get('email')?.trim().toLowerCase() || '';
   const password = form.get('password') || '';
@@ -109,7 +147,8 @@ async function handleEmail(request, route, secret) {
     if (signup) {
       if (response.ok && data.access_token) return redirect('/?login=email_setup' + view);
       if (response.ok || ['user_already_exists','email_exists'].includes(data.code)) {
-        return redirect('/?login=check_email');
+        const pending = sign({type:'signup',email,exp:Date.now()+signupAge*1000},secret);
+        return redirect('/?view=code&login=code_sent',[cookie(signupCookie,pending,signupAge)]);
       }
       return redirect('/?login=signup_failed' + view);
     }
@@ -127,10 +166,10 @@ async function handleEmail(request, route, secret) {
   }
 }
 
-function login(error = '', signup = false) {
+function login(error = '', signup = false, codeView = false) {
   const emailAvailable = Boolean(emailSettings());
   const googleAvailable = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
-  const heading = signup ? 'Ro‘yxatdan o‘tish' : 'JARVIS’ga kirish';
+  const heading = codeView ? 'Emailni tasdiqlash' : signup ? 'Ro‘yxatdan o‘tish' : 'JARVIS’ga kirish';
   const messages = {
     denied:'Google hisobingdagi email tasdiqlangan bo‘lishi kerak.',
     expired:'Kirish seansi tugadi. Qayta urin.',
@@ -144,7 +183,11 @@ function login(error = '', signup = false) {
     setup:'Kirish hali sozlanmagan.',
     invalid_form:'Email manzilini va parolni tekshiring. Yangi parol kamida 12 belgidan iborat bo‘lsin.',
     email_setup:'Email orqali kirish hali sozlanmagan.',
-    check_email:'Tasdiqlash xatini tekshiring. Havolani ochgach, email va parol bilan kiring.',
+    code_sent:'Emailga yuborilgan 6 xonali kodni kiriting.',
+    code_confirmed:'Email tasdiqlandi. Endi email va parol bilan kiring.',
+    code_invalid:'Kod xato yoki muddati tugagan. Qayta kiriting yoki yangi kod so‘rang.',
+    resend_failed:'Kod yuborilmadi. Biroz kutib, qayta urinib ko‘ring.',
+    signup_expired:'Ro‘yxatdan o‘tish seansi tugadi. Email va parolni qayta kiriting.',
     confirmed:'Email va parolingizni kiriting.',
     email_denied:'Email yoki parol xato, yoki email hali tasdiqlanmagan.',
     signup_failed:'Ro‘yxatdan o‘tishni yakunlab bo‘lmadi. Keyinroq qayta urinib ko‘ring.',
@@ -155,7 +198,16 @@ function login(error = '', signup = false) {
   const google = googleAvailable && error !== 'setup'
     ? '<a class="google" href="/api/jarvis?route=google"><span aria-hidden="true">G</span> Google bilan kirish</a>'
     : '';
-  const form = emailAvailable && error !== 'setup' ? `
+  const codeForm = `
+    <form method="post" action="/api/jarvis?route=verify-code">
+      <label>6 xonali kod<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+      <button type="submit">Tasdiqlash</button>
+    </form>
+    <form method="post" action="/api/jarvis?route=resend-code">
+      <button type="submit">Kodni qayta yuborish</button>
+    </form>
+    <a class="switch" href="/?view=signup">Boshqa email bilan ro‘yxatdan o‘tish</a>`;
+  const form = emailAvailable && error !== 'setup' ? (codeView ? codeForm : `
     <form method="post" action="/api/jarvis?route=${signup ? 'signup' : 'email'}">
       <label>Email<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
       <label>Parol<input name="password" type="password"
@@ -163,7 +215,7 @@ function login(error = '', signup = false) {
         ${signup ? 'minlength="12"' : ''} maxlength="72" required></label>
       <button type="submit">${signup ? 'Ro‘yxatdan o‘tish' : 'Email bilan kirish'}</button>
     </form>
-    <a class="switch" href="${signup ? '/' : '/?view=signup'}">${signup ? 'Hisobingiz bormi? Kirish' : 'Hisobingiz yo‘qmi? Ro‘yxatdan o‘tish'}</a>` : '';
+    <a class="switch" href="${signup ? '/' : '/?view=signup'}">${signup ? 'Hisobingiz bormi? Kirish' : 'Hisobingiz yo‘qmi? Ro‘yxatdan o‘tish'}</a>`) : '';
 
   const html = `<!doctype html><html lang="uz"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>JARVIS · Kirish</title><style>
   *{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:1rem;background:radial-gradient(circle at 50% 42%,#1b355c,#0d111a 58%);color:#edf4ff;font:1rem system-ui}
@@ -193,7 +245,7 @@ export default {
     if (!secret || ((!clientId || !clientSecret) && !emailSettings())) return login('setup');
 
     const route = url.searchParams.get('route');
-    if (request.method === 'POST' && url.pathname === '/api/jarvis' && (route === 'email' || route === 'signup')) {
+    if (request.method === 'POST' && url.pathname === '/api/jarvis' && ['email','signup','verify-code','resend-code'].includes(route)) {
       return handleEmail(request, route, secret);
     }
     if (request.method !== 'GET') return new Response(null, {status:405, headers:{...baseHeaders, Allow:'GET'}});
@@ -255,7 +307,8 @@ export default {
     const session = verify(readCookie(request,sessionCookie),'session',secret);
     const profileRoute = url.pathname === '/api/profile' || route === 'profile';
     if (!session) {
-      return profileRoute ? Response.json({error:'Kirish kerak.'},{status:401,headers:baseHeaders}) : login(url.searchParams.get('login'),url.searchParams.get('view') === 'signup');
+      return profileRoute ? Response.json({error:'Kirish kerak.'},{status:401,headers:baseHeaders}) : login(url.searchParams.get('login'),url.searchParams.get('view') === 'signup',
+        url.searchParams.get('view') === 'code' && Boolean(pendingSignup(request,secret)));
     }
     if (profileRoute) return Response.json({name:session.name},{headers:baseHeaders});
     const accountStorage = createHmac('sha256',secret).update('storage:' + session.sub).digest('hex');
