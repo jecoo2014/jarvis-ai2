@@ -296,6 +296,58 @@ function jarvisIdentityReply(text) {
   return null;
 }
 
+// Cache only public video IDs/titles. Keys and search requests stay server-side.
+const musicCache = new Map();
+const musicPending = new Map();
+async function searchMusic(request) {
+  const fail=(error,status)=>Response.json({error},{status,headers:baseHeaders});
+  const reader=request.body?.getReader();
+  if (!reader) return fail('Qo‘shiq nomini yozing.',400);
+  try {
+    let n=0;
+    const chunks=[];
+    for (;;) {
+      const {done,value}=await reader.read();
+      if (done) break;
+      if ((n+=value.byteLength)>2048) {
+        await reader.cancel();
+        return fail('Nom juda uzun.',413);
+      }
+      chunks.push(value);
+    }
+    const term=Buffer.concat(chunks).toString('utf8').trim().replace(/\s+/g,' ');
+    if (!term || term.length>180 || !/[\p{L}\p{N}]/u.test(term)) return fail('Qo‘shiq nomini qisqaroq yozing.',400);
+    const key=process.env.YOUTUBE_API_KEY?.trim();
+    if (!key) return fail('Nom bo‘yicha izlash uchun sayt egasi Vercel’da YOUTUBE_API_KEY ni sozlashi kerak.',503);
+    const id=createHash('sha256').update(term.toLowerCase()).digest('hex');
+    const saved=musicCache.get(id);
+    if (saved?.until>Date.now()) return Response.json({tracks:saved.tracks},{headers:baseHeaders});
+    if (!musicPending.has(id)) {
+      const promise=(async()=>{
+        const params=new URLSearchParams({
+          part:'snippet',type:'video',q:term,maxResults:'5',videoEmbeddable:'true',
+          videoSyndicated:'true',safeSearch:'strict',fields:'items(id/videoId,snippet/title)'
+        });
+        const r=await fetch('https://www.googleapis.com/youtube/v3/search?'+params,{
+          headers:{'X-Goog-Api-Key':key},signal:AbortSignal.timeout(9000),redirect:'error'
+        });
+        if (!r.ok) return {status:r.status};
+        const items=(await r.json()).items||[];
+        const tracks=items.filter(x=>/^[A-Za-z0-9_-]{11}$/.test(x?.id?.videoId||''))
+          .slice(0,5).map(x=>({id:x.id.videoId,title:String(x.snippet?.title||term).slice(0,180)}));
+        if (musicCache.size>=128) musicCache.delete(musicCache.keys().next().value);
+        musicCache.set(id,{tracks,until:Date.now()+600000});
+        return {tracks};
+      })().finally(()=>musicPending.delete(id));
+      musicPending.set(id,promise);
+    }
+    const result=await musicPending.get(id);
+    if ([403,429].includes(result.status)) return fail('YouTube qidiruviga ruxsat berilmadi yoki kunlik so‘rovlar tugadi.',429);
+    if (!result.tracks) return fail('YouTube qidiruvi hozir ishlamayapti.',502);
+    return Response.json(result,{headers:baseHeaders});
+  } catch {return fail('YouTube qidiruviga ulanib bo‘lmadi.',502);}
+}
+
 async function cloudChat(request) {
   const account = process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
   const token = process.env.CLOUDFLARE_AI_TOKEN?.trim();
@@ -309,7 +361,7 @@ async function cloudChat(request) {
       const {done,value} = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > 16000) {
+      if (size > 192000) {
         await reader.cancel();
         return error('Xabar juda uzun.',413);
       }
@@ -319,7 +371,7 @@ async function cloudChat(request) {
     try { input = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
     catch { return error('Xabar formati xato.',400); }
     const text = typeof input?.text === 'string' ? input.text.trim() : '';
-    if (!text || text.length > 300) return error('Savol 1–300 belgidan iborat bo‘lsin.',400);
+    if (!text || text.length > 24000) return error('Savol 1–24 000 belgidan iborat bo‘lsin.',400);
     const identity = jarvisIdentityReply(text);
     if (identity) return Response.json({reply:identity},{headers:baseHeaders});
     if (!/^[a-f0-9]{32}$/i.test(account || '') || !token) return error('Vercel’da Cloudflare chat sozlanmagan.',503);
@@ -443,9 +495,10 @@ export default {
     if (request.method === 'POST' && url.pathname === '/api/jarvis' && ['email','signup','verify-code','resend-code'].includes(route)) {
       return handleEmail(request, route, secret);
     }
-    if (request.method === 'POST' && url.pathname === '/api/jarvis' && ['cloud-chat','cloud-speech','transcribe'].includes(route)) {
+    if (request.method === 'POST' && url.pathname === '/api/jarvis' && ['cloud-chat','cloud-speech','transcribe','music'].includes(route)) {
       if (request.headers.get('origin') !== origin) return new Response(null,{status:403,headers:baseHeaders});
       if (!verify(readCookie(request,sessionCookie),'session',secret)) return new Response(null,{status:401,headers:baseHeaders});
+      if (route === 'music') return searchMusic(request);
       return route === 'cloud-chat' ? cloudChat(request) : cloudSpeech(request,route);
     }
     if (request.method !== 'GET') return new Response(null, {status:405, headers:{...baseHeaders, Allow:'GET'}});
