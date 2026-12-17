@@ -228,6 +228,23 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 @media(min-width:768px) and (max-width:1023px){
   .desktop-layout main{grid-template-columns:1fr}
 }
+.music-box,#speech-draft{background:#111e30;border:1px solid #385373;color:#e6efff;border-radius:17px;padding:14px;min-width:0;width:100%;font:500 14px/1.4 system-ui,sans-serif}
+.music-box header,.music-box .transport,#speech-draft .choices{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.music-box header{justify-content:space-between;flex-wrap:nowrap;margin-bottom:10px}
+.music-box strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.music-box button,#speech-draft button{border-radius:18px;border:1px solid #47668b;color:#d8e8ff;padding:7px 12px;background:#1b3048;cursor:pointer;white-space:nowrap}
+.music-box [data-op=play],#speech-draft [data-send-draft]{background:#a9ccff;color:#0b1d37;font-weight:650}
+.music-box button:hover,#speech-draft button:hover{filter:brightness(1.15)}
+.music-box a{font-size:13px;color:#abcfff;text-decoration:underline;text-underline-offset:3px;margin-left:auto}
+.music-box p{color:#a8dccc;margin:8px 0;min-height:1.4em;font-size:13px}
+.music-box iframe{display:block;aspect-ratio:16/9;width:100%;min-height:202px;max-height:46vh;border:0;border-radius:10px;background:#05090f}
+[data-log]:has(+ .music-box){min-height:5rem;max-height:16vh}
+.voice-bar [data-long-mic]{color:#81efce;border-color:#39766e}.voice-bar [data-long-mic][aria-pressed=true]{color:#062b26;background:#85eaca}
+#speech-draft{margin:auto;max-width:min(92vw,630px);padding:22px}
+#speech-draft::backdrop{background:#050b16cd}
+#speech-draft textarea{display:block;font:500 16px/1.5 system-ui;resize:vertical;width:100%;height:min(40vh,350px);border-radius:12px;margin:16px 0;background:#0b1423;border:1px solid #637e9e;color:white;padding:12px}
+#speech-draft h2{font-weight:700;font-size:20px;margin-bottom:8px}
+@media(max-width:510px){.music-box{padding:9px}.music-box button{font-size:12px;padding:7px 10px}.voice-bar button{padding:6px 9px}}
 </style></head>
 <body class="bg-dark-surface text-dark-on-surface font-body antialiased selection:bg-electric-blue selection:text-dark-on-primary-container"><div class="desktop-layout">
 
@@ -315,7 +332,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="min-w-0 flex-1 flex items-center gap-gutter-sm rounded-full bg-dark-surface-container-low border border-dark-outline-variant px-gutter-md py-gutter-sm focus-within:border-electric-blue">
           <span class="sr-only font-body text-label-lg" data-design-text-token="label-lg">JARVIS’ga yozing</span>
           <span aria-hidden="true" class="material-symbols-outlined text-electric-blue">terminal</span>
-          <input id="chat-input" data-input maxlength="300" enterkeyhint="send" type="text" placeholder="JARVIS’ga buyruq bering yoki savol yozing..." class="w-full bg-transparent border-0 p-0 text-body-md text-dark-on-surface placeholder:text-dark-outline focus:ring-0 focus:outline-none">
+          <input id="chat-input" data-input maxlength="24000" enterkeyhint="send" type="text" placeholder="JARVIS’ga buyruq bering yoki savol yozing..." class="w-full bg-transparent border-0 p-0 text-body-md text-dark-on-surface placeholder:text-dark-outline focus:ring-0 focus:outline-none">
         </label>
 
         <!-- Primary Microphone Trigger -->
@@ -333,7 +350,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <span id="mic-hint" data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">
         Gapni tugatgach tugmani qo‘yib yuboring
       </span>
-    <div class="voice-bar"><button type="button" data-sound-test>Ovozni sinash</button><button type="button" data-replay title="Oxirgi javobni eshitish">Qayta tinglash</button><span data-speech-status role="status"></span></div>
+    <div class="voice-bar"><button type="button" data-long-mic aria-pressed="false">Uzoq gapirish</button><button type="button" data-mic-draft hidden>Matnni tekshirish</button><button type="button" data-quick-cmd="Trenddagi musiqani ijro et">♫ Mashhur qo‘shiqlar</button><button type="button" data-sound-test>Ovozni sinash</button><button type="button" data-replay title="Oxirgi javobni eshitish">Qayta tinglash</button><span data-speech-status role="status"></span></div>
     </form>
 
 <!-- Quick Command Chips -->
@@ -418,14 +435,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <div class="w-full flex items-center gap-gutter-sm">
         <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="min-w-0 flex-1 flex items-center gap-gutter-xs rounded-full bg-dark-surface-container-low border border-dark-outline-variant px-gutter-md py-gutter-sm focus-within:border-electric-blue">
           <span class="sr-only font-body text-label-lg" data-design-text-token="label-lg">JARVIS’ga yozing</span>
-          <input data-input maxlength="300" enterkeyhint="send" type="text" placeholder="Yozing yoki buyruq bering..." class="w-full bg-transparent border-0 p-0 text-body-md text-dark-on-surface placeholder:text-dark-outline focus:ring-0 focus:outline-none">
+          <input data-input maxlength="24000" enterkeyhint="send" type="text" placeholder="Yozing yoki buyruq bering..." class="w-full bg-transparent border-0 p-0 text-body-md text-dark-on-surface placeholder:text-dark-outline focus:ring-0 focus:outline-none">
         </label>
 
         <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" data-mic aria-label="Mikrofonni yoqish" class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-dark-primary text-dark-on-primary jarvis-mic-glow shrink-0">
           <span class="material-symbols-outlined">mic</span>
         </button><button type="submit" aria-label="Yuborish" class="rounded-full p-2 text-electric-blue"><span class="material-symbols-outlined" aria-hidden="true">send</span></button>
       </div>
-    <span data-status role="status" class="text-label-sm text-dark-on-surface-variant">Tinglashga tayyor</span><div class="voice-bar"><button type="button" data-sound-test>Ovozni sinash</button><button type="button" data-replay title="Oxirgi javobni eshitish">Qayta tinglash</button><span data-speech-status role="status"></span></div>
+    <span data-status role="status" class="text-label-sm text-dark-on-surface-variant">Tinglashga tayyor</span><div class="voice-bar"><button type="button" data-long-mic aria-pressed="false">Uzoq gapirish</button><button type="button" data-mic-draft hidden>Matnni tekshirish</button><button type="button" data-quick-cmd="Trenddagi musiqani ijro et">♫ Mashhur qo‘shiqlar</button><button type="button" data-sound-test>Ovozni sinash</button><button type="button" data-replay title="Oxirgi javobni eshitish">Qayta tinglash</button><span data-speech-status role="status"></span></div>
     </form>
 
 
@@ -463,7 +480,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <input type="file" id="jarvis-history-file" accept=".json,application/json" hidden>
 </div>
 <p id="jarvis-quota" aria-label="Kunlik AI limiti"></p>
-</dialog><script id="jarvis-runtime">const LOCAL_VOICE_ROOT = '';
+</dialog><dialog id="speech-draft" aria-labelledby="draft-title">
+<h2 id="draft-title">Siz aytgan gap</h2><p></p>
+<textarea aria-label="Siz aytgan matn"></textarea><div class="choices">
+<button type="button" data-send-draft>Yuborish</button><button type="button" data-download-draft>Matnni saqlash</button>
+<button type="button" data-close-draft>Yopish</button></div></dialog>
+<script id="jarvis-runtime">const LOCAL_VOICE_ROOT = '';
 const synthesis = window.speechSynthesis;
 const cloudMic = '__JARVIS_CLOUD_MIC__' === 'true';
 const cloudVoice = '__JARVIS_CLOUD_VOICE__' === 'true';
@@ -1331,6 +1353,261 @@ async function openTab(url, label, fromVoice = false) {
   message(label === 'Google’da qidirish' ? 'Qidiruv yangi varaqda ochildi.' : 'Sayt yangi varaqda ochildi.');
 }
 
+const chartTrack={list:'PL4fGSI1pDJn5kI81J1fYWK5eZRl1zJ5kM',title:'YouTube Music · Dunyo bo‘yicha eng mashhur 100 ta klip'};
+const guleTracks=[{id:'DVLYg7Nwfp4',title:'Lorin — Here Gule'},{id:'tsw9JCj6gZE',title:'Lorin — Gule Gule'}];
+function musicIntent(raw, active=false) {
+  if (!raw || raw.length>650) return;
+  const clean=raw.normalize('NFKC').replace(/[‘’ʻʼʼ`´]/g,"'").trim();
+  const url=clean.match(/(?:https?:\/\/)?(?:(?:www|m|music)\.)?(?:youtube\.com|youtu\.be)\/[^\s"'<>]+/i);
+  if (url && (!url.index || /\s/.test(clean[url.index-1]))) {
+    const v=new URL(/^https?:/i.test(url[0])?url[0]:'https://'+url[0]);
+    const id=v.hostname==='youtu.be'?v.pathname.slice(1):v.searchParams.get('v')||v.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]{11})/)?.[1];
+    const list=v.searchParams.get('list');
+    if (clean===url[0] || /(?:qo'?y|ijro|eshit|och|play|boshlat)/i.test(clean.replace(url[0],''))) {
+      if (/^[\w-]{11}$/.test(id||'')) return {tracks:[{id,title:'YouTube · Video'}]};
+      if (/^[\w-]{10,80}$/.test(list||'')) return {tracks:[{list,title:'YouTube · Ijro ro‘yxati'}]};
+    }
+  }
+  let q=clean.toLowerCase().replace(/[“”"«».,!?:;…]/g,' ').replace(/\s+/g,' ').trim()
+    .replace(/^(?:(?:hey|salom|jarvis|iltimos|hozir|menga|men|bizga|endi|sen|birorta|bitta|biror|qani) )+/,'')
+    .replace(/ (?:iltimos|hozir)$/,'');
+  if (/^(?:vazifa|eslatma|taymer|budilnik|signal|rasm|soat|vaqt|matn|tarjima|savol|eslat|parol|ismim|nomim|telefon|ovozni)\b/.test(q)) return;
+  const yt=/(?:^| )(?:you[ -]?tube|y[ou][ -]?tub[eé]?|ютуб)(?:[' ]?(?:ga|dan|da|ni))?(?= |$)(?: (?:kirib|o'tib|ochib|orqali|saytiga kirib|ilovasiga kirib))?/g;
+  const viaYT=yt.test(q);
+  q=q.replace(yt,' ').replace(/\s+/g,' ').trim().replace(/^(?:(?:menga|iltimos|hozir|bitta|birorta|biror|endi) )+/,'');
+  if (viaYT && /^(?:och|yop)(?:ib ber|ing)?$/.test(q)) return;
+  const noun=/(?:^| )(?:musiqa|muzika|muzka|ashula|qo[' ]?shiq|qo'?shig'?i|klip|music|tarona|kuy|video|qo'shiqcha|pleyer)(?:lar)?(?:i|si)?(?:ni|dan)?(?= |$)/g;
+  const hasNoun=noun.test(q);
+  if (/^(?:qanday |qaysi |nega |nima uchun )/.test(q) || / (?:desam|qanday|haqida|nima uchun|degani|deganda|deganimda|qo'ya olmadim)(?: |$)/.test(q)) return;
+  const ctrl=q.replace(noun,' ').replace(/[']/g,'').replace(/\s+/g,' ').trim().replace(/ (?:qil|ber|qilib ber)$/,'');
+  if (active || hasNoun) {
+    if (/^(?:pauza(?:ga qoy)?|pause|toxtat(?:ib tur|ing)?|tanaffus|stop)$/.test(ctrl)) return {action:'pause'};
+    if (/^(?:davom et(?:tir)?|davom|yana ijro et|qayta yoq|play)$/.test(ctrl)) return {action:'play'};
+    if (/^(?:yop|ochir|ochirib tashla|tamom|bas)$/.test(ctrl)) return {action:'close'};
+    if (/^(?:keyingi(?:si(?:ni)?|siga)?|boshqasi(?:ni)?|navbatdagi(?:si(?:ni)?)?|otkaz)(?: ot| qoy(?:ib)?| ijro et)?$/.test(ctrl)) return {action:'next'};
+    if (/^(?:oldingi(?:si(?:ni)?|siga)?|avvalgi(?:si(?:ni)?)?|orqaga)(?: ot| qoy(?:ib)?| ijro et)?$/.test(ctrl)) return {action:'prev'};
+  }
+  const play=/(?:^| )(?:(?:topib|qidirib|izlab|top va|qidir va|yoqib|olib|qidirib topib) )?(?:ijro (?:qil|et)(?:ib|ing|gin|a olasanmi)?|qo'?y(?:ib|ing|gin|vor|vorib|a olasanmi)?|eshittir(?:ib|ing)?|tinglat(?:ib|ing)?|chal(?:ib|ing)?|play|aylantir(?:ib)?|yangrat(?:ib)?)(?: (?:ber(?:ing|gin|chi|a olasanmi)?|qoy|qo'y|yubor|tur|olasanmi))?(?= |$)/;
+  const trend=/(?:^| )(?:trend|trent|trenda|trendda|xit|ommabop|mashhur|top(?: ?\d+)?)(?:dagi|da|lar|lardan|dagilar|dagisini|dagilarni)?(?= |$)/.test(q);
+  if (!play.test(q) && !((viaYT || hasNoun) && /(?:^| )(?:yoq|och|topib ber|ishni boshla|ishga tushir|qo'yaver)$/.test(q))) return;
+  if (/^(?:qanday|nega|nima uchun|qachon|qaysi|kim|qayerga) /.test(q)) return;
+  if (trend && (viaYT||hasNoun||/^tren[dt]dagi/.test(q))) return {tracks:[chartTrack]};
+  if (/(?:^| )(?:joyiga|stolga|eslatib|yozib|saqlab|eslab|belgilab|o'chirib|ro'yxatga|almashtirib|nomini|deb|baho|imzo|vergul|nuqta|budilnik|rasmni|kitobni|ism|ismni|fonni|sanani|tartibga|kiritib|yodda|yopib|ochib|vaqtini|qo'shib|telefonni)(?: |$)/.test(q) && !viaYT && !hasNoun) return;
+  const explicit=hasNoun||viaYT||/ijro |chalib|eshittir|tinglat|play/.test(q);
+  q=q.replace(play,' ').replace(/(?:^| )(?:yoq|och|topib ber|ishga tushir)$/,' ')
+    .replace(noun,' ').replace(/\s+/g,' ').trim()
+    .replace(/^(?:(?:menga|endi|hozir|bitta|birorta|biror|iltimos) )+/,'')
+    .replace(/ (?:degan|nomli|deb nomlangan|ni|menga|iltimos)$/,'').trim()
+    .replace(/^(?:degan|nomli|ni) /,'');
+  if (!q) return hasNoun||viaYT?{tracks:[chartTrack]}:active?{action:'play'}:null;
+  if (!explicit && (q.split(' ').length>7 || /\b(?:uchun|kerak|qilasanmi|deganimda|qiladi|desam|desang|qilaman|bo'ladi|qanday|yuborish)\b/.test(q))) return;
+  if (/^(?:(?:lorin|here) )*(?:gul+[ea](?:ni)?)(?: gul+[ea](?:ni)?)?(?: lorin)?$/.test(q)) return {tracks:guleTracks};
+  if (!hasNoun && /\p{L}{3,}'?ni$/u.test(q)) q=q.replace(/'?ni$/,'');
+  if (!q || q.length>180) return {prompt:true};
+  return {term:q};
+}
+
+let youtubeLoading;
+function youtubeReady() {
+  if (window.YT?.Player) return Promise.resolve(window.YT);
+  if (youtubeLoading) return youtubeLoading;
+  youtubeLoading=new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    const fail=()=>{ clearTimeout(timer); script.remove(); youtubeLoading=null; reject(new Error('YouTube javob bermadi.')); };
+    const timer=setTimeout(fail,13000);
+    window.onYouTubeIframeAPIReady=()=>{ clearTimeout(timer); resolve(window.YT); };
+    script.src='https://www.youtube.com/iframe_api';
+    script.onerror=fail;
+    document.head.append(script);
+  });
+  return youtubeLoading;
+}
+const musicBox=document.createElement('section');
+musicBox.className='music-box';
+musicBox.setAttribute('aria-label','YouTube musiqasi');
+musicBox.innerHTML='<header><strong></strong><button type="button" data-op="close" aria-label="Musiqani yopish">Yopish</button></header><div class="stage"></div><p role="status"></p><div class="transport"><button type="button" data-op="prev">Oldingi</button><button type="button" data-op="play">Ijro etish</button><button type="button" data-op="next">Keyingi</button><a target="_blank" rel="noopener noreferrer">YouTube’da ochish ↗</a></div>';
+const stage=musicBox.querySelector('.stage'), musicInfo=musicBox.querySelector('p');
+const playBtn=musicBox.querySelector('[data-op="play"]');
+const watchLink=musicBox.querySelector('a');
+const music={tracks:[],index:0,rev:0,player:null,pending:null,playing:false};
+function musicLink(track) {
+  return track.list?youtubeUrl+'playlist?list='+track.list:youtubeUrl+'watch?v='+track.id;
+}
+function resetMusic() {
+  ++music.rev;
+  clearTimeout(music.timeout);
+  music.pending?.abort();
+  music.pending=null;
+  try{music.player?.destroy?.();}catch{}
+  music.player=null;
+  music.playing=false;
+  stage.replaceChildren();
+  playBtn.textContent='Ijro etish';
+}
+function closeMusic() {
+  resetMusic();
+  music.tracks=[];
+  musicBox.remove();
+}
+function attachPlayer() {
+  const log=logs.find(l=>l.getClientRects().length) || logs[0];
+  if (musicBox.previousElementSibling!==log) log.after(musicBox);
+  log.scrollTop=log.scrollHeight;
+  if (musicBox.getBoundingClientRect().bottom>innerHeight || musicBox.getBoundingClientRect().top<0)
+    musicBox.scrollIntoView({block:'center'});
+}
+function musicState(playing,notice) {
+  music.playing=playing;
+  playBtn.textContent=playing?'Pauza':'Ijro etish';
+  musicInfo.textContent=notice;
+}
+function startTrack(index,attempt=0,at=0) {
+  const track=music.tracks[index];
+  if (!track) return;
+  resetMusic();
+  music.index=index;
+  const rev=music.rev;
+  const valid=()=>music.rev===rev;
+  musicBox.querySelector('strong').textContent=track.title;
+  watchLink.href=musicLink(track);
+  for(const btn of musicBox.querySelectorAll('[data-op="prev"],[data-op="next"]')) btn.hidden=!track.list && music.tracks.length<2;
+  playBtn.hidden=false;
+  musicState(false,'YouTube yuklanmoqda…');
+  const frame=document.createElement('iframe');
+  frame.title=track.title;
+  frame.referrerPolicy='strict-origin-when-cross-origin';
+  frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
+  frame.allowFullscreen=true;
+  const options=new URLSearchParams({autoplay:'1',controls:'1',playsinline:'1',enablejsapi:'1',origin:location.origin,hl:'uz'});
+  if (track.list) options.set('list',track.list);
+  if (at>0) options.set('start',String(Math.floor(at)));
+  frame.src=youtubeUrl+'embed/'+(track.list?'videoseries':track.id)+'?'+options;
+  stage.append(frame);
+  attachPlayer();
+  const prompt=()=>{
+    if(!valid() || music.playing) return;
+    const loading=music.player?.getPlayerState?.()===3;
+    musicState(false,loading?'Video yuklanyapti. Cho‘zilsa, «YouTube’da ochish»ni bosing.':'Ijro boshlanmasa, videodagi ▶ tugmasini bosing.');
+  };
+  music.timeout=setTimeout(prompt,9000);
+  youtubeReady().then(YT=>{
+    if(!valid())return;
+    music.player=new YT.Player(frame,{events:{
+      onReady(e) {
+        if(!valid())return;
+        if (listeningNow || music.wantPause) {e.target.pauseVideo();return;}
+        e.target.playVideo();
+      },
+      onAutoplayBlocked(){
+        if (!valid())return;
+        clearTimeout(music.timeout);
+        musicState(false,'Brauzer ruxsat so‘rayapti. «Ijro etish»ni bosing.');
+      },
+      onStateChange(e) {
+        if (!valid())return;
+        if (e.data===1) {
+          clearTimeout(music.timeout);
+          if (listeningNow) {e.target.pauseVideo();return;}
+          music.wantPause=false;
+          const name=e.target.getVideoData?.()?.title;
+          if(name)musicBox.querySelector('strong').textContent=name;
+          musicState(true,'Ijro etilmoqda');
+        } else if (e.data===2) {
+          clearTimeout(music.timeout);
+          musicState(false,'Pauza');
+        } else if (e.data===0) musicState(false,'Ijro tugadi');
+      },
+      onError(e) {
+        if(!valid())return;
+        clearTimeout(music.timeout);
+        if([100,101,150].includes(e.data) && attempt+1<music.tracks.length) {
+          return startTrack((index+1)%music.tracks.length,attempt+1);
+        }
+        musicState(false,'Videoni shu yerda ochib bo‘lmadi. «YouTube’da ochish»ni bosing.');
+      }
+    }});
+  }).catch(()=>{
+    if(!valid())return;
+    clearTimeout(music.timeout);
+    playBtn.hidden=true;
+    musicInfo.textContent='Videodagi ▶ tugmasini bosing yoki YouTube’da oching.';
+  });
+}
+function musicControl(action) {
+  if(action==='close') {closeMusic();return;}
+  const track=music.tracks[music.index];
+  if (!track) return message('Avval qo‘shiq nomini ayting yoki YouTube havolasini yuboring.','system');
+  const p=music.player;
+  try {
+    if (action==='pause') {
+      music.wantPause=true;
+      clearTimeout(music.timeout);
+      if(typeof p?.pauseVideo==='function')p.pauseVideo();
+      else {
+        resetMusic();
+        musicState(false,'Ijro to‘xtatildi.');
+        playBtn.hidden=false;
+      }
+    } else if (action==='play') {
+      music.wantPause=false;
+      if(typeof p?.playVideo==='function') { p.unMute?.(); p.playVideo(); }
+      else startTrack(music.index);
+    } else {
+      music.wantPause=false;
+      if(track.list) {
+        const method=action==='next'?'nextVideo':'previousVideo';
+        if(typeof p?.[method]==='function') p[method]();
+        else musicInfo.textContent='Video yuklangach yana bosing.';
+      } else if (music.tracks.length>1) startTrack((music.index+(action==='next'?1:-1)+music.tracks.length)%music.tracks.length);
+      else musicInfo.textContent='Bitta video ochilgan. Yangi qo‘shiqni ayting.';
+    }
+  } catch { musicInfo.textContent='Videoning o‘zidagi tugmalarni ishlating.'; }
+}
+musicBox.addEventListener('click',e=>{
+  const op=e.target.closest('[data-op]')?.dataset.op;
+  if (op) musicControl(op==='play' && music.playing?'pause':op);
+});
+matchMedia('(max-width: 767px)').addEventListener('change',()=>{
+  if(!musicBox.isConnected)return;
+  const at=music.player?.getCurrentTime?.()||0;
+  music.wantPause=!music.playing;
+  startTrack(music.index,0,at);
+});
+async function doMusic(intent) {
+  if (intent.action) return musicControl(intent.action);
+  if (intent.prompt) return message('Qo‘shiq nomi va ijrochini qisqaroq ayting.','system');
+  closeMusic();
+  music.wantPause=false;
+  let tracks=intent.tracks;
+  if (intent.term) {
+    const url=youtubeUrl+'results?search_query='+encodeURIComponent(intent.term);
+    const controller=music.pending=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),12000);
+    const chatId=activeChat.id;
+    setStatus('YouTube’dan izlayapman…');
+    try {
+      const res=await fetch('/api/jarvis?route=music',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:intent.term,signal:controller.signal});
+      if (res.status===401)throw Error('Saytga qayta kiring.');
+      const data=await res.json();
+      if (!res.ok) throw Error(data.error||'Qidiruv ishlamadi.');
+      tracks=data.tracks?.filter(t=>/^[\w-]{11}$/.test(t.id) && typeof t.title==='string');
+      if(!tracks?.length)throw Error('Saytda ijro qilishga ruxsat berilgan video topilmadi.');
+      for(const t of tracks) t.title=t.title.replace(/&(?:amp|quot|#39|lt|gt);/g,s=>({'&amp;':'&','&quot;':'"','&#39;':"'",'&lt;':'<','&gt;':'>'})[s]);
+    } catch(err) {
+      if(music.pending!==controller || chatId!==activeChat.id)return;
+      const detail=err.name==='Error'?err.message:'YouTube bilan aloqa uzildi.';
+      return message(detail+' Videoning havolasini shu suhbatga yuborsangiz ham bo‘ladi.','system',{url,label:'YouTube’da qidirish'});
+    } finally {
+      clearTimeout(timer);
+      if(music.pending===controller) {music.pending=null;setStatus(micReady);}
+    }
+    if(chatId!==activeChat.id || controller.signal.aborted)return;
+  }
+  music.tracks=tracks;
+  message('YouTube · '+tracks[0].title,'system',{url:musicLink(tracks[0]),label:'YouTube’da ochish'});
+  startTrack(0);
+}
+
 async function run(raw, fromVoice = false) {
   if (busy || listeningNow) return;
   stopVoice();
@@ -1346,28 +1623,8 @@ async function executeCommand(raw, fromVoice) {
   if (isYouTubeOpenCommand(text)) return openTab(youtubeUrl, 'YouTube’ni ochish', fromVoice);
   const command = text.replace(/[‘’ʻʼ`]/g, "'").replace(/^jarvis[\s,!:]+/i, '');
   const normalized = command.toLowerCase();
-  const asksForTrendingMusic = /trend|mashhur|ommabop|top\s*(?:10|100)?\s*(?:musiqa|qo'shiq)/i.test(normalized)
-    && /musiq|qo[' ]?shiq|music|klip|you[ -]?tube|yu[ -]?tub/i.test(normalized);
-  if (asksForTrendingMusic) {
-    const chart = 'https://charts.youtube.com/charts/TopVideos/global/daily';
-    const existing = openedTabs.get('www.youtube.com');
-    if (existing && !existing.closed) {
-      try {
-        existing.location.replace(chart);
-        existing.focus();
-        return message('YouTube’ning kunlik global musiqa reytingini avval ochilgan varaqda ko‘rsatdim. Musiqani boshlash uchun ro‘yxatdan videoni bos.');
-      } catch {}
-    }
-    const tab = window.open('about:blank', '_blank');
-    if (tab) {
-      tab.opener = null;
-      tab.location.replace(chart);
-      openedTabs.set('www.youtube.com', tab);
-      youtubeOpenedByWindows = false;
-      return message('YouTube’ning kunlik global musiqa reytingi yangi varaqda ochildi. Musiqani boshlash uchun ro‘yxatdan videoni bos.');
-    }
-    return message('Chrome yangi varaqni blokladi. Kunlik reytingni shu havoladan och.', 'jarvis', {url:chart, label:'YouTube musiqa reytingini ochish'});
-  }
+  const intent=musicIntent(text,musicBox.isConnected);
+  if (intent) return doMusic(intent);
   const appCommand = getWindowsAppCommand(normalized);
   if (appCommand) {
     const calculator = appCommand === 'calculator';
@@ -1538,23 +1795,65 @@ for (const btn of replayButtons) btn.addEventListener('click',()=>{
   void readReply(previous?.text || testPhrase);
 });
 const transcriptNodes=all('[data-transcript]');
+const longButtons=all('[data-long-mic]');
+const draftButtons=all('[data-mic-draft]');
+const draftBox=document.getElementById('speech-draft');
+const draftText=draftBox.querySelector('textarea');
 function showTranscript(value='') {
   for (const node of transcriptNodes) {
     node.hidden=!value;
     const output=node.querySelector('output');
-    output.textContent=value;
+    if (output.textContent!==value) output.textContent=value;
     output.scrollTop=output.scrollHeight;
   }
 }
 function micState(active) {
+  const long=listeningNow?.pointer==='long';
+  const hint=document.getElementById('mic-hint');
+  if (hint) hint.textContent=long && active?'Tanaffus qilishingiz mumkin. Tugatgach, yuboring yoki matnni tekshiring.':'Qisqa buyruq uchun mikrofonni bosib turing.';
   for (const mic of microphones) {
     mic.classList.toggle('jarvis-mic-active',active);
     mic.setAttribute('aria-pressed',String(active));
-    mic.setAttribute('aria-label',active?'Gapni tugatgach qo‘yib yuboring':'Gapirish uchun bosib turing');
+    mic.setAttribute('aria-label',active?(long?'Tugatish tugmasini bosing':'Gapni tugatgach qo‘yib yuboring'):'Gapirish uchun bosib turing');
     mic.querySelector('.material-symbols-outlined').textContent=active?'graphic_eq':'mic';
   }
+  for(const button of longButtons) {
+    button.disabled=!!listeningNow && (!long || !active);
+    button.setAttribute('aria-pressed',String(long && active));
+    button.textContent=long && active?'Tugatish va yuborish':'Uzoq gapirish';
+  }
+  for (const button of draftButtons) button.hidden=!(long && active);
   for(const button of [...testButtons,...replayButtons]) button.disabled=!!listeningNow;
 }
+function showDraft(words,note) {
+  draftText.value=words;
+  draftBox.querySelector('p').textContent=note;
+  if (!draftBox.open) draftBox.showModal();
+  draftText.focus();
+}
+draftBox.querySelector('[data-send-draft]').onclick=()=>{
+  const words=draftText.value.trim();
+  if (!words || words.length>24000 || busy || listeningNow) {
+    draftBox.querySelector('p').textContent='Bitta xabar uchun 1 dan 24 000 tagacha belgi tanlang. To‘liq matnni faylga saqlashingiz mumkin.';
+    return;
+  }
+  draftBox.close();
+  showTasks(false);
+  void run(words,true);
+};
+draftBox.querySelector('[data-download-draft]').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([draftText.value],{type:'text/plain;charset=utf-8'}));
+  a.download='JARVIS-matn.txt';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+};
+draftBox.querySelector('[data-close-draft]').onclick=()=>draftBox.close();
+for(const button of longButtons)button.addEventListener('click',()=>{
+  if (listeningNow?.pointer==='long')void releaseMic();
+  else if(!listeningNow){showTasks(false);void beginMic('long');}
+});
+for (const button of draftButtons)button.onclick=()=>void releaseMic(false,true);
 function cleanHeard(text) {
   const phrase=String(text||'').replace(/\s+/g,' ').trim();
   if (!/[\p{L}\d]/u.test(phrase)) return '';
@@ -1562,46 +1861,100 @@ function cleanHeard(text) {
   if (/^(?:(?:oh )?thank you(?: for watching)?|thanks(?: for watching)?|subscribe|you|music|silence|subtitles by .+)$/.test(check)) return '';
   return phrase;
 }
+function joined(left,right,overlap=false) {
+  if (!left || !right)return left||right||'';
+  if (overlap) {
+    const norm=s=>s.toLowerCase().replace(/[^\p{L}\d]/gu,'');
+    const a=left.slice(-120).split(' '), b=right.split(' ');
+    for(let i=Math.min(5,a.length,b.length);i>0;i--) {
+      if (norm(a.slice(-i).join(' '))===norm(b.slice(0,i).join(' '))) {
+        right=b.slice(i).join(' ');break;
+      }
+    }
+  }
+  return (left+' '+right).trim();
+}
+function nativeWords(c) {return joined(c.prefix,c.current);}
+function cloudWords(c) {
+  const soFar=c.slots.reduce((words,s)=>joined(words,s.text,s.overlap),c.completed);
+  return joined(soFar,c.partialText,c.overlap);
+}
+function displayWords(c) {
+  if (listeningNow!==c || c.sealed) return;
+  const words=bestWords(c);
+  if(words) { c.preview=words; showTranscript(words); }
+}
+function bestWords(c) {
+  const native=nativeWords(c), cloud=cloudWords(c);
+  if (!native) return cloud||c.preview||'';
+  if (!cloud) return native;
+  const stale=c.lastSound-c.heardAt>2000 && c.cloudAt>c.heardAt;
+  if (stale && cloud.length>native.length) return cloud;
+  return native;
+}
 function startInterim(c) {
-  if (!Recognition) return;
+  if (!Recognition || listeningNow!==c || c.released || c.noNative) return;
   try {
     const recognizer=c.recognition=new Recognition();
     recognizer.lang='uz-UZ';
     recognizer.continuous=true;
     recognizer.interimResults=true;
     recognizer.maxAlternatives=1;
+    c.current='';c.currentFinal=false;
+    let ended=false;
     c.ended=new Promise(resolve=>{
-      recognizer.onend=resolve;
-      recognizer.onerror=e=>{ c.recError=e.error; resolve(); };
+      recognizer.onend=()=>{
+        if (ended) return;
+        ended=true;
+        if (c.current) {
+          c.prefix=joined(c.prefix,c.current);
+          c.current='';
+          if (!c.currentFinal) c.uncertain=true;
+        }
+        c.recognition=null;
+        resolve();
+        if(!c.noNative && !c.released && listeningNow===c) c.restart=setTimeout(()=>startInterim(c),200);
+      };
+      recognizer.onerror=e=>{
+        c.recError=e.error;
+        if (['not-allowed','service-not-allowed','language-not-supported','audio-capture','network'].includes(e.error)) c.noNative=true;
+        if (c.noNative && !c.stream && c.ready && !c.released && listeningNow===c)void releaseMic(false,true);
+      };
     });
+    let seen=0;
     recognizer.onresult=event=>{
-      if (listeningNow!==c || c.sealed) return;
+      if (listeningNow!==c || c.sealed || ended) return;
       const results=Array.from(event.results);
       const words=cleanHeard(results.map(r=>r[0]?.transcript?.trim()).filter(Boolean).join(' '));
-      c.preview=words;
-      c.final=results.length>0 && results.every(r=>r.isFinal) ? words : '';
-      if (words) {
-        c.partial?.abort();
-        showTranscript(words);
-      } else if (!c.released) showTranscript('Tinglayapman…');
+      if (!words) return;
+      const now=performance.now();
+      const previous=c.current.toLowerCase().replace(/[.,!?]+$/g,'');
+      const next=words.toLowerCase();
+      // Some engines restart at result 0 after a pause without firing onend.
+      if (previous && (event.resultIndex??0)===0 && results.length<=seen &&
+          (c.currentFinal || now-c.heardAt>2400) && !next.startsWith(previous) && !previous.startsWith(next)) {
+        c.prefix=joined(c.prefix,c.current);
+        if (!c.currentFinal) c.uncertain=true;
+      }
+      if(previous && previous.startsWith(next+' ') && results.length<seen) return;
+      seen=results.length;
+      c.current=words;
+      c.currentFinal=results.every(r=>r.isFinal);
+      c.heardAt=now;
+      c.partial?.abort();
+      displayWords(c);
     };
     if (c.stream) {
       try { recognizer.start(c.stream.getAudioTracks()[0]); }
       catch { recognizer.start(); }
     } else recognizer.start();
-  } catch { c.recognition=null; c.ended=null; }
+  } catch { c.recognition=null; c.ended=null; c.noNative=true; }
 }
 
-// Capture mono PCM for the same authenticated transcription endpoint.
-// The microphone is never routed to the speakers.
 async function capturePcm(c) {
   const context=c.context;
   const source=c.source=context.createMediaStreamSource(c.stream);
-  function append(samples) {
-    if (listeningNow!==c || c.released || c.frames>=context.sampleRate*15) return;
-    c.blocks.push(samples);
-    c.frames+=samples.length;
-  }
+  function append(samples) { collectSamples(c,samples); }
   if (context.audioWorklet && window.AudioWorkletNode) {
     const program=`class JarvisMono extends AudioWorkletProcessor {
       constructor(){super();this.chunk=new Float32Array(1024);this.used=0}
@@ -1679,19 +2032,85 @@ async function transcribe(wav,controller,ms) {
     throw error;
   } finally {clearTimeout(deadline);}
 }
+function collectSamples(c,samples) {
+  if (listeningNow!==c || c.released) return;
+  let sum=0;
+  for(let i=0;i<samples.length;i++) sum+=samples[i]*samples[i];
+  c.blocks.push(samples);
+  c.frames+=samples.length;
+  const rate=c.context.sampleRate;
+  if (sum/samples.length>0.000009) {
+    c.lastSound=performance.now();
+    c.voiced=c.frames;
+  }
+  // Prefer a pause for a boundary, but do not send or end the user's message.
+  const pause=(c.frames-c.voiced)/rate;
+  if (c.frames>=rate*12 || (c.voiced && pause>=1.15 && c.frames>=rate*3)) {
+    sealChunk(c,pause<0.38);
+  }
+}
+function sealChunk(c,overlap=false) {
+  c.partial?.abort();
+  const wav=wavSnapshot(c);
+  const carry=c.partialText, previousOverlap=c.overlap, voiceTime=c.lastSound;
+  const keep=overlap?c.blocks.slice(-Math.ceil(c.context.sampleRate*.42/(c.blocks[0]?.length||1024))):[];
+  c.blocks=keep;
+  c.frames=keep.reduce((sum,buf)=>sum+buf.length,0);
+  c.overlap=overlap;
+  c.voiced=0;
+  c.previewed=0;
+  c.partialText='';
+  c.sequence++;
+  if (!wav) {
+    if (carry) { c.completed=joined(c.completed,carry,previousOverlap);c.gaps=true; }
+    return;
+  }
+  const slot={text:carry,overlap:previousOverlap};
+  c.slots.push(slot);
+  const append=words=>{
+    if (c.sealed || listeningNow!==c) return;
+    c.completed=joined(c.completed,words,previousOverlap);
+    if(words)c.cloudAt=voiceTime;
+    c.slots.shift();
+    displayWords(c);
+  };
+  if (c.slots.length>5) {
+    c.failure='Ovoz xizmati sekin ishlayapti. Yozilgan matnni tekshiring.';
+    c.queue=c.queue.then(()=>append(carry));
+    if(!c.released)void releaseMic(false,true);
+    return;
+  }
+  c.queue=c.queue.then(async()=>{
+    if(c.sealed || listeningNow!==c)return;
+    let words;
+    try {
+      const call=c.finalCall=new AbortController();
+      words=await transcribe(wav,call,14500);
+    } catch (err) {c.failure=err.message;}
+    if(!words && carry) c.failure='Matnning bir qismini tekshirish kerak.';
+    if(!words && !carry && !previousOverlap) c.gaps=true;
+    append(words||carry);
+  });
+}
 async function cloudPreview(c) {
-  if (c.released || listeningNow!==c || c.partial || c.preview || c.attempts>=3) return;
+  if (c.released || listeningNow!==c || c.partial || !c.voiced || c.voiced===c.previewed || c.slots.length>1) return;
+  if (nativeWords(c) && performance.now()-c.heardAt<2800) return;
   const wav=wavSnapshot(c);
   if (!wav) return;
-  c.attempts++;
-  c.partial=new AbortController();
+  const seq=c.sequence, voiceTime=c.lastSound;
+  c.previewed=c.voiced;
+  const controller=c.partial=new AbortController();
   try {
-    const text=await transcribe(wav,c.partial,5000);
-    if (text && !c.preview && !c.released && listeningNow===c) showTranscript(text);
-  } catch {} finally { c.partial=null; }
+    const text=await transcribe(wav,controller,5500);
+    if (text && c.sequence===seq && !controller.signal.aborted && !c.released && listeningNow===c) {
+      c.partialText=text;
+      c.cloudAt=voiceTime;
+      displayWords(c);
+    }
+  } catch {} finally {if(c.partial===controller)c.partial=null;}
 }
 function stopCapture(c,cancel=false) {
-  clearTimeout(c.deadline);
+  clearTimeout(c.restart);
   clearInterval(c.peek);
   c.partial?.abort();
   try { cancel?c.recognition?.abort():c.recognition?.stop(); } catch {}
@@ -1699,64 +2118,58 @@ function stopCapture(c,cancel=false) {
   c.stream?.getTracks().forEach(track=>track.stop());
   if (c.context && c.context.state!=='closed') c.context.close().catch(()=>{});
 }
+const micReady='Mikrofonni bosib turing yoki «Uzoq gapirish»ni tanlang.';
 function endListening(c,status) {
   if (listeningNow!==c) return;
   c.sealed=true;
+  c.finalCall?.abort();
   listeningNow=null;
   micState(false);
   showTranscript();
   setStatus(status);
 }
-const micReady='Gapirish uchun mikrofonni bosib turing.';
-async function releaseMic(cancel=false) {
+async function releaseMic(cancel=false,review=false) {
   const c=listeningNow;
   if (!c) return;
   if (c.released) {
-    if (cancel) {
-      c.finalCall?.abort();
-      endListening(c,'Ovozli xabar bekor qilindi.');
-    }
+    if (cancel) endListening(c,'Ovozli xabar bekor qilindi.');
     return;
   }
   c.released=true;
   micState(false);
   stopCapture(c,cancel || !c.ready);
   if (cancel || !c.ready) {
-    endListening(c,cancel?'Ovozli xabar bekor qilindi.':'Ruxsat berilgach mikrofonni yana bosib turing.');
+    endListening(c,cancel?'Ovozli xabar bekor qilindi.':'Ruxsat berilgach mikrofonni yana yoqing.');
     return;
   }
   setStatus('Gapingizni aniqlayapman…');
   try {
-    if (c.ended) await Promise.race([c.ended,new Promise(r=>setTimeout(r,c.hasPcm?650:1800))]);
+    if (c.ended) await Promise.race([c.ended,new Promise(r=>setTimeout(r,c.hasPcm?900:1800))]);
     if (listeningNow!==c) return;
-    c.sealed=true;
-    let heard=c.final;
-    if (!heard && c.hasPcm) {
-      const wav=wavSnapshot(c);
-      if (wav) {
-        c.finalCall=new AbortController();
-        try { heard=await transcribe(wav,c.finalCall,15000); }
-        catch(error) { if (!c.preview) throw error; }
-      }
+    const native=nativeWords(c);
+    const complete=native && !c.uncertain && (!c.current || c.currentFinal) && c.lastSound-c.heardAt<1900;
+    if(c.hasPcm && !complete) {
+      sealChunk(c,false);
+      await c.queue;
     }
     if (listeningNow!==c) return;
-    if (!heard && c.preview) {
-      // Unconfirmed words can be corrected, never run a partial command.
-      const input=all('[data-input]').find(n=>n.getClientRects().length);
-      if(input && !input.value && c.preview.length<=input.maxLength) {
-        input.value=c.preview;
-        endListening(c,'Matnni tekshirib, «Yuborish»ni bosing.');
-        return;
-      }
-    }
-    if (!heard) throw new Error(c.recError==='not-allowed' && !c.hasPcm?'Mikrofonga ruxsat bering.':'Gapni aniq eshitmadim. Yana gapirib ko‘ring.');
-    if (heard.length>300) throw new Error('Gap juda uzun. Qisqaroq qilib ayting.');
-    if (busy || activeChat.id!==c.chatId) throw new Error('Suhbat o‘zgardi yoki boshqa javob tayyorlanmoqda. Gapni takrorlang.');
+    let heard=complete?native:bestWords(c);
+    if (!heard) throw new Error(c.failure || (c.recError==='not-allowed' && !c.hasPcm?'Mikrofonga ruxsat bering.':'Gapni aniq eshitmadim. Yana gapirib ko‘ring.'));
+    let note=review?'Matnni tekshirib, yuboring yoki saqlang.':'';
+    if (!complete && (c.failure || c.gaps || !c.completed)) note=c.failure||'Matnning ayrim joylari noaniq. Tekshirib yuboring.';
+    if (busy || activeChat.id!==c.chatId) note='Suhbat o‘zgardi. Yuborishdan oldin tekshiring.';
+    if (heard.length>24000) note='To‘liq matnni saqlang. Bir xabarda 24 000 tagacha belgi yuboriladi.';
     endListening(c,micReady);
+    if(note) {showDraft(heard,note);return;}
     showTasks(false);
     await run(heard,true);
-  } catch (error) { endListening(c,error.message||'Yana gapirib ko‘ring.'); }
+  } catch (error) {
+    if(listeningNow!==c)return;
+    endListening(c,error.message||'Yana gapirib ko‘ring.');
+    if(c.preview)showDraft(c.preview,'Aniqlangan matnni tekshirib yuboring.');
+  }
 }
+
 async function beginMic(pointer) {
   if (listeningNow || busy) return;
   const canRecord=!!(cloudMic && navigator.mediaDevices?.getUserMedia && AudioClass);
@@ -1765,7 +2178,10 @@ async function beginMic(pointer) {
     return;
   }
   stopVoice();
-  const c=listeningNow={pointer,chatId:activeChat.id,blocks:[],frames:0,attempts:0};
+  if(musicBox.isConnected && (music.playing || !music.wantPause))musicControl('pause');
+  const c=listeningNow={pointer,chatId:activeChat.id,blocks:[],frames:0,voiced:0,previewed:0,
+    lastSound:0,heardAt:0,cloudAt:0,current:'',prefix:'',completed:'',partialText:'',preview:'',
+    sequence:0,queue:Promise.resolve(),slots:[],overlap:false};
   setStatus('Mikrofon ishga tushmoqda…');
   micState(true);
   if (canRecord) {
@@ -1794,9 +2210,9 @@ async function beginMic(pointer) {
   }
   c.ready=true;
   if (!c.preview) showTranscript('Tinglayapman…');
-  setStatus('Tinglayapman… gapni tugatgach qo‘yib yuboring.');
+  setStatus(pointer==='long'?'Tinglayapman. Tanaffus qilishingiz mumkin.':'Tinglayapman… gapni tugatgach qo‘yib yuboring.');
   if(c.hasPcm) c.peek=setInterval(()=>void cloudPreview(c),c.recognition?3100:2200);
-  c.deadline=setTimeout(()=>{if(listeningNow===c)void releaseMic();},14500);
+
 }
 for (const mic of microphones) {
   mic.style.touchAction='none';
@@ -1814,18 +2230,18 @@ for (const mic of microphones) {
   mic.addEventListener('keyup',e=>{
     if ([' ','Enter'].includes(e.key) && listeningNow?.pointer==='key') void releaseMic();
   });
-  mic.addEventListener('blur',()=>{ if(listeningNow?.pointer==='key')void releaseMic(true); });
+  mic.addEventListener('blur',()=>{ if(listeningNow?.pointer==='key')void releaseMic(false,true); });
   mic.addEventListener('contextmenu',e=>e.preventDefault());
   mic.addEventListener('lostpointercapture',e=>{
-    if (e.pointerId===listeningNow?.pointer && !listeningNow.released) void releaseMic(true);
+    if (e.pointerId===listeningNow?.pointer && !listeningNow.released) void releaseMic(false,true);
   });
 }
 for (const type of ['pointerup','pointercancel']) window.addEventListener(type,e=>{
-  if (listeningNow?.pointer===e.pointerId) void releaseMic(type==='pointercancel');
+  if (listeningNow?.pointer===e.pointerId) void releaseMic(false,type==='pointercancel');
 },{capture:true});
 window.addEventListener('keydown',e=>{if(e.key==='Escape'){void releaseMic(true);stopVoice();}});
-window.addEventListener('blur',()=>{if (listeningNow?.ready && !listeningNow.released) void releaseMic(true);});
-document.addEventListener('visibilitychange',()=>{if(document.hidden && listeningNow) void releaseMic(true);});
+window.addEventListener('blur',()=>{if (listeningNow?.ready && !listeningNow.released && listeningNow.pointer!=='long') void releaseMic(false,true);});
+document.addEventListener('visibilitychange',()=>{if(document.hidden && listeningNow) void releaseMic(false,true);});
 window.addEventListener('pagehide',()=>{void releaseMic(true);stopVoice();});
 micState(false);
 setStatus(micReady);
