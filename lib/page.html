@@ -376,7 +376,7 @@ button:disabled{cursor:default}
 <nav class="titan-center-nav" role="tablist" aria-label="Boshqaruv"><button type="button" role="tab" id="titan-tab-settings" data-center-tab="settings" aria-controls="titan-settings-panel" aria-selected="true">Sozlamalar</button><button type="button" role="tab" id="titan-tab-journal" data-center-tab="journal" aria-controls="titan-journal-panel" aria-selected="false">Buyruqlar jurnali</button><button type="button" role="tab" id="titan-tab-memory" data-center-tab="memory" aria-controls="titan-memory-panel" aria-selected="false">Xotira</button></nav>
 <section class="titan-center-panel" id="titan-settings-panel" data-center-panel="settings" role="tabpanel" aria-labelledby="titan-tab-settings">
 <div class="titan-setting"><h3>Ko‘rinish</h3><div class="weather-control" role="group" aria-label="Fon ko‘rinishi"><button type="button" data-weather-mode="none" aria-label="Oddiy ko‘rinish" title="Oddiy ko‘rinish"><span class="weather-icon" aria-hidden="true">◉</span>Oddiy</button><button type="button" data-weather-mode="snow" aria-label="Qor" title="Qor"><span class="weather-icon" aria-hidden="true">❄︎</span>Qor</button><button type="button" data-weather-mode="rain" aria-label="Yomg‘ir" title="Yomg‘ir"><span class="weather-icon" aria-hidden="true">☂︎</span>Yomg‘ir</button></div></div>
-<div class="titan-setting"><div class="titan-setting-row"><h3>O‘zbekcha ovoz</h3><button type="button" class="titan-control secondary" data-voice data-settings-voice aria-pressed="true">Ovoz: yoqilgan</button></div><p>Ovoz tezligi va balandligi keyingi o‘qishdan qo‘llanadi.</p>
+<div class="titan-setting"><div class="titan-setting-row"><h3>O‘zbekcha erkak ohangi</h3><button type="button" class="titan-control secondary" data-voice data-settings-voice aria-pressed="true">Ovoz: yoqilgan</button></div><p>Sardor ovozi sozlangan bo‘lsa ishlatiladi. Aks holda bepul mahalliy o‘zbekcha model pastroq erkak ohangida gapiradi. Tezlik va balandlik keyingi o‘qishdan qo‘llanadi.</p>
 <label class="titan-setting-row" for="titan-rate"><span>Ovoz tezligi</span><output id="titan-rate-value">1.00×</output><input type="range" id="titan-rate" min=".75" max="1.3" step=".05" value="1"></label>
 <label class="titan-setting-row" for="titan-volume"><span>Ovoz balandligi</span><output id="titan-volume-value">100%</output><input type="range" id="titan-volume" min="0" max="100" step="5" value="100"></label>
 <label><input type="checkbox" id="titan-review-speech" checked>Tanilgan matnni yuborishdan oldin tekshirish</label><p>Yoqilgan bo‘lsa, sayt va yangi Windows mikrofonida tanilgan gapni tahrirlab yoki bekor qilib, keyin yuborasiz. O‘chirilsa, avvalgidek avtomatik yuboriladi.</p><button type="button" class="titan-control secondary" data-sound-test>Ovozni sinash</button></div>
@@ -809,7 +809,7 @@ function startUzbekWorker() {
       for (const {ids,stress} of parts(front,text)) {
         if (latest!==id) return;
         const result = await session.run({tokens:vec(ids),stress:vec(stress),voice:new ort.Tensor('int64',BigInt64Array.of(0n),[1]),
-          speed:num(1),pitch_shift:num(0),pitch_range:num(1)});
+          speed:num(1),pitch_shift:num(-0.34),pitch_range:num(0.92)});
         const samples=result.audio.data.slice();
         result.audio.dispose();
         result.durations?.dispose();
@@ -833,7 +833,7 @@ function startUzbekWorker() {
 }
 
 let speechWorker, utterance, sequence = 0;
-const testPhrase='Salom! Men JARVIS TITANman. Ovozim eshitilyaptimi?';
+const testPhrase='Salom, Jeco! Men JARVIS TITANman. Bugun sizga qanday yordam beray?';
 function voiceStatus(text) {
   all('[data-speech-status]').forEach(node=>node.textContent=text);
   if(/gapiryapti/i.test(text))titanActivity('speaking');
@@ -888,8 +888,8 @@ function enqueueAudio(job,buffer) {
 }
 function nativeVoice(job) {
   if (job!==utterance) return;
-  const fail=()=>finishVoice(job,'Ovoz yuklanmadi. Internetni tekshirib, «Qayta tinglash»ni bosing.');
-  const voice = synthesis?.getVoices().find(item=>/^uz(?:[-_]|$)/i.test(item.lang));
+  const fail=()=>finishVoice(job,'Erkak ohangidagi o‘zbekcha ovoz yuklanmadi. Internetni tekshirib, «Qayta tinglash»ni bosing.');
+  const voice = synthesis?.getVoices().find(item=>/^uz(?:[-_]|$)/i.test(item.lang)&&/(?:sardor|\bmale\b|\berkak\b)/i.test(item.name||''));
   if (!voice || !window.SpeechSynthesisUtterance) return fail();
   try {
     job.native=true;
@@ -901,6 +901,53 @@ function nativeVoice(job) {
     job.timer=setTimeout(()=>{ if(job===utterance){synthesis.cancel();fail();} },6000);
     synthesis.speak(line);
   } catch { fail(); }
+}
+// Sardor is the first choice when the server already has Azure Speech credentials.
+function* maleVoiceParts(text){
+  let rest=text.replace(/```[\s\S]*?```/g,' Kod suhbatda berilgan. ').replace(/https?:\/\/[^\s)]+/g,' havola ').trim();
+  while(rest){
+    let end=Math.min(1900,rest.length);
+    if(end<rest.length){const cut=rest.lastIndexOf(' ',end);if(cut>1000)end=cut;}
+    yield rest.slice(0,end);
+    rest=rest.slice(end).trim();
+  }
+}
+async function trySardor(job){
+  if(job!==utterance || job.cloudTried || !cloudVoice || playbackContext?.state!=='running')return false;
+  job.cloudTried=true;
+  voiceStatus('Sardor ovozi tayyorlanmoqda…');
+  try {
+    for(const part of maleVoiceParts(job.text)){
+      if(job!==utterance||job.cancel.signal.aborted)return true;
+      // Per-request timeout does not abort the user's entire job, so local fallback can still work.
+      const controller=new AbortController();
+      const cancel=()=>controller.abort();
+      job.cancel.signal.addEventListener('abort',cancel,{once:true});
+      const timer=setTimeout(cancel,15000);
+      try{
+        const res=await fetch('/api/jarvis?route=cloud-speech',{method:'POST',headers:{'Content-Type':'text/plain'},body:part,signal:controller.signal});
+        if(!res.ok)throw new Error('Sardor');
+        const buffer=await playbackContext.decodeAudioData(await res.arrayBuffer());
+        if(job!==utterance)return true;
+        enqueueAudio(job,buffer);
+      }finally{clearTimeout(timer);job.cancel.signal.removeEventListener('abort',cancel);}
+    }
+    if(job!==utterance)return true;
+    job.done=true;
+    if(!job.nodes.size)finishVoice(job);
+    return true;
+  }catch{
+    if(job!==utterance)return true;
+    if(job.started){
+      job.done=true;
+      const warning='Sardor ovozi uzildi. Qayta tinglab ko‘ring.';
+      titanVoiceWarning('voice',warning);
+      if(!job.nodes.size)finishVoice(job,warning);
+      return true;
+    }
+    // Restart in the no-key local low-pitch mode only if no speech has been played.
+    return false;
+  }
 }
 async function fallbackVoice(job) {
   if (job!==utterance || job.fallback) return;
@@ -914,19 +961,7 @@ async function fallbackVoice(job) {
     if (!job.nodes.size) finishVoice(job,'Ovoz uzildi. Qayta tinglab ko‘ring.');
     return;
   }
-  if (cloudVoice && playbackContext?.state==='running') {
-    try {
-      job.timer=setTimeout(()=>job.cancel.abort(),14000);
-      const res=await fetch('/api/jarvis?route=cloud-speech',{method:'POST',headers:{'Content-Type':'text/plain'},body:job.text.slice(0,2500),signal:job.cancel.signal});
-      if (!res.ok) throw new Error('tts');
-      const buffer=await playbackContext.decodeAudioData(await res.arrayBuffer());
-      clearTimeout(job.timer);
-      if (job!==utterance) return;
-      job.done=true;
-      enqueueAudio(job,buffer);
-      return;
-    } catch { clearTimeout(job.timer); }
-  }
+  if(await trySardor(job))return;
   nativeVoice(job);
 }
 function makeVoiceWorker() {
@@ -972,13 +1007,16 @@ async function readReply(text) {
   const job={id:sequence,cancel:new AbortController(),nodes:new Set(),text:text.trim(),next:0,rate:titanOptions.rate};
   utterance=job;
   voiceButtons(true);
-  voiceStatus(speechWorker?'Ovoz tayyorlanmoqda…':'Ovoz yuklanmoqda… Birinchi marta 33 MB gacha.');
+  voiceStatus('Ovoz tayyorlanmoqda…');
   if (!playbackContext) return nativeVoice(job);
   if (playbackContext.state!=='running') {
     await Promise.race([playbackContext.resume().catch(()=>{}),new Promise(r=>setTimeout(r,950))]);
     if (job!==utterance) return;
     if (playbackContext.state!=='running') return finishVoice(job,'«Qayta tinglash»ni bosing va brauzerda ovozga ruxsat bering.');
   }
+  if(await trySardor(job))return;
+  if(job!==utterance)return;
+  voiceStatus(speechWorker?'Mahalliy erkak ohangi tayyorlanmoqda…':'Mahalliy ovoz yuklanmoqda… Birinchi marta 33 MB gacha.');
   try {
     speechWorker ??= makeVoiceWorker();
     job.timer=setTimeout(()=>{void fallbackVoice(job);},140000);
