@@ -377,7 +377,7 @@ async function cloudChat(request) {
     if (!/^[a-f0-9]{32}$/i.test(account || '') || !token) return error('Vercel’da Cloudflare chat sozlanmagan.',503);
     const messages = [{
       role:'system',
-      content:'Sen JARVIS nomli sun’iy intellekt yordamchisisan. JARVIS dasturining yaratuvchisi Jahongir, uning username’i Jeco. Seni yoki JARVIS dasturini kim yaratganini so‘rashsa, «Meni Jeco username’lik Jahongir yaratgan» deb javob ber. O‘zingni JARVIS sifatida tanishtir. JARVIS Qwen til modelidan foydalanadi. Agar aynan Qwen, til modeli yoki uni kim ishlab chiqqani haqida so‘rashsa, Qwen modelini Alibaba Cloud Qwen jamoasi yaratganini tushuntir. Jahongir JARVIS dasturining yaratuvchisi ekanini saqla; asosiy til modelini Jahongir yaratgan deb aytma. Oldingi suhbatdagi JARVIS yaratuvchisi haqidagi xato javoblarni davom ettirma. Faqat lotin yozuvidagi ravon o‘zbek tilida javob ber. Bilmagan narsangni to‘qima. Qurilmada amal bajarganingni da’vo qilma.'
+      content:'Sen JARVIS nomli sun’iy intellekt yordamchisisan. JARVIS dasturining yaratuvchisi Jahongir, uning username’i Jeco. Seni yoki JARVIS dasturini kim yaratganini so‘rashsa, «Meni Jeco username’lik Jahongir yaratgan» deb javob ber. O‘zingni JARVIS sifatida tanishtir. JARVIS Qwen til modelidan foydalanadi. Agar aynan Qwen, til modeli yoki uni kim ishlab chiqqani haqida so‘rashsa, Qwen modelini Alibaba Cloud Qwen jamoasi yaratganini tushuntir. Jahongir JARVIS dasturining yaratuvchisi ekanini saqla; asosiy til modelini Jahongir yaratgan deb aytma. Oldingi suhbatdagi JARVIS yaratuvchisi haqidagi xato javoblarni davom ettirma. Faqat lotin yozuvidagi ravon o‘zbek tilida javob ber. Bilmagan narsangni to‘qima. JARVIS ilovasi Windows yordamchisi orqali haqiqiy amallarni bajaradi. Matnli chatga kelgan savolga javob ber. Agar foydalanuvchi qurilmadagi aniq amalni so‘rasa-yu buyruq bajaruvchisi uni tanimagan bo‘lsa, «Qaysi sayt, dastur yoki tugmani nazarda tutdingiz?» deb qisqa aniqlik kiriting, yoki faol oynadagi suzuvchi mikrofonni ishlatishni ayt. JARVIS faqat matnli yordamchi deb aytma; hech qachon bajarilmagan amalni bajarilgan deb da’vo qilma.'
     }];
     if (Array.isArray(input.history)) {
       let previousIdentity = null;
@@ -409,6 +409,49 @@ async function cloudChat(request) {
   } catch {
     return error('AI xizmatiga ulanib bo‘lmadi. Qayta urinib ko‘r.',502);
   }
+}
+
+async function cloudImage(request) {
+  const account=process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
+  const token=process.env.CLOUDFLARE_AI_TOKEN?.trim();
+  const error=(message,status)=>Response.json({error:message},{status,headers:baseHeaders});
+  if(!/^[a-f0-9]{32}$/i.test(account||'')||!token)return error('Vercel’da Cloudflare rasm xizmati sozlanmagan.',503);
+  const reader=request.body?.getReader();
+  if(!reader)return error('Rasm tavsifi yozilmagan.',400);
+  try{
+    const chunks=[];let size=0;
+    for(;;){
+      const {done,value}=await reader.read();if(done)break;
+      size+=value.byteLength;if(size>16000){await reader.cancel();return error('Rasm tavsifi juda uzun.',413);}chunks.push(value);
+    }
+    let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{return error('So‘rov formati xato.',400);}
+    const prompt=typeof input?.text==='string'?input.text.trim():'';
+    if(!prompt||prompt.length>1800)return error('Rasmni 1–1800 belgi bilan tasvirlang.',400);
+    const headers={Authorization:'Bearer '+token,'Content-Type':'application/json'};
+    const api='https://api.cloudflare.com/client/v4/accounts/'+account+'/ai/';
+    const translate=await fetch(api+'v1/chat/completions',{method:'POST',headers,signal:AbortSignal.timeout(13000),body:JSON.stringify({
+      model:'@cf/qwen/qwen3.8-27b',max_tokens:520,stream:false,chat_template_kwargs:{enable_thinking:false},
+      messages:[{role:'system',content:'Translate the user image request into one precise English image-generation prompt. Preserve every requested subject, count, action, colour, style, lighting, composition, named element, visible text, and negative constraint. Preserve requested text to appear in the image exactly, even if Uzbek. Do not add a default portrait, new subjects or unrequested details. Remove only conversational phrasing such as please generate. Output the prompt only.'},{role:'user',content:prompt}]
+    })});
+    if(!translate.ok)return error(translate.status===429?'Cloudflare limiti vaqtincha to‘ldi.':'Rasm tavsifini tayyorlab bo‘lmadi.',translate.status===429?429:502);
+    const english=(await translate.json()).choices?.[0]?.message?.content?.trim();
+    if(!english)return error('Rasm tavsifi bo‘sh qaytdi.',502);
+    const response=await fetch(api+'run/@cf/black-forest-labs/flux-1-schnell',{method:'POST',headers,
+      body:JSON.stringify({prompt:english.slice(0,2048),steps:8}),signal:AbortSignal.timeout(42000)});
+    if(!response.ok)return error(response.status===429?'Cloudflare rasm limiti vaqtincha to‘ldi.':response.status===401||response.status===403?'Cloudflare tokeni yoki Workers AI ruxsatini tekshiring.':'Rasm yaratish xizmati xato qaytardi.',response.status===429?429:502);
+    let bytes;
+    if((response.headers.get('content-type')||'').startsWith('image/'))bytes=Buffer.from(await response.arrayBuffer());
+    else{
+      const image=(await response.json()).result?.image;
+      if(typeof image!=='string'||image.length>5500000)return error('Rasm ma’lumoti mos kelmadi.',502);
+      bytes=Buffer.from(image,'base64');
+    }
+    if(bytes.byteLength>4000000)return error('Rasm juda katta qaytdi. Yana urinib ko‘ring.',502);
+    const png=bytes.length>8&&bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
+    const jpeg=bytes.length>3&&bytes[0]===255&&bytes[1]===216&&bytes[2]===255;
+    if(!png&&!jpeg)return error('Rasm formati mos kelmadi.',502);
+    return new Response(bytes,{headers:{...baseHeaders,'Content-Type':png?'image/png':'image/jpeg'}});
+  }catch{return error('Rasm xizmatiga ulanishda xato. Yana urinib ko‘ring.',502);}
 }
 
 async function cloudSpeech(request, route) {
@@ -495,10 +538,11 @@ export default {
     if (request.method === 'POST' && url.pathname === '/api/jarvis' && ['email','signup','verify-code','resend-code'].includes(route)) {
       return handleEmail(request, route, secret);
     }
-    if (request.method === 'POST' && url.pathname === '/api/jarvis' && ['cloud-chat','cloud-speech','transcribe','music'].includes(route)) {
+    if (request.method === 'POST' && url.pathname === '/api/jarvis' && ['cloud-chat','cloud-speech','transcribe','music','cloud-image'].includes(route)) {
       if (request.headers.get('origin') !== origin) return new Response(null,{status:403,headers:baseHeaders});
       if (!verify(readCookie(request,sessionCookie),'session',secret)) return new Response(null,{status:401,headers:baseHeaders});
       if (route === 'music') return searchMusic(request);
+      if (route === 'cloud-image') return cloudImage(request);
       return route === 'cloud-chat' ? cloudChat(request) : cloudSpeech(request,route);
     }
     if (request.method !== 'GET') return new Response(null, {status:405, headers:{...baseHeaders, Allow:'GET'}});
