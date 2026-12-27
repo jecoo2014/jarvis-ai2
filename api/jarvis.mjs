@@ -257,16 +257,16 @@ function login(error = '', signup = false, codeView = false) {
       });
     </script>` : '';
 
-  const html = `<!doctype html><html lang="uz"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>JARVIS · ${heading}</title><style>
-  *{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:1rem;background:radial-gradient(circle at 50% 42%,#1b355c,#0d111a 58%);color:#edf4ff;font:1rem system-ui}
-  main{width:min(100%,390px);padding:2rem;border:1px solid #3b5275;border-radius:22px;background:#151c2a;box-shadow:0 20px 70px #03091699}
-  h1{font-size:2rem;margin:0 0 .75rem;letter-spacing:.12em}p{color:#c5d7ef;line-height:1.55}a{display:block;margin-top:1.25rem;color:#13294a;background:#b7d4ff;text-decoration:none;font-weight:700;padding:.8rem;border-radius:12px;text-align:center}
+  const html = `<!doctype html><html lang="uz"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>JARVIS TITAN · ${heading}</title><style>
+  *{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:1rem;background:radial-gradient(ellipse at 22% 6%,#183750,transparent 55%),radial-gradient(ellipse at 90% 90%,#201d46,transparent 50%),#080f1c;color:#edf4ff;font:1rem system-ui}
+  main{width:min(100%,410px);padding:2rem;border:1px solid #5a80a84a;border-radius:24px;background:linear-gradient(145deg,#142339,#0d192a);box-shadow:0 20px 70px #03091699}
+  h1{font-size:2rem;margin:0 0 .75rem;letter-spacing:.12em}p{color:#c5d7ef;line-height:1.55}a{display:block;margin-top:1.25rem;color:#13294a;background:#92defb;text-decoration:none;font-weight:700;padding:.8rem;border-radius:12px;text-align:center}
   a:focus-visible{outline:2px solid white;outline-offset:4px} .error{color:#f9c8c8}
   form,label{display:grid;gap:.6rem}form{gap:1rem;margin-top:1.2rem}
   input,button{font:inherit;border-radius:10px;padding:.7rem;border:1px solid #60759a}
-  input{min-width:0;color:#fff;background:#101827}button{background:#b7d4ff;color:#13294a;font-weight:700;cursor:pointer}
+  input{min-width:0;color:#fff;background:#080f1d}button{background:#92defb;color:#13294a;font-weight:700;cursor:pointer}
   .google span{display:inline-grid;place-items:center;margin-right:.4rem;background:white;color:#4285f4;border-radius:50%;width:1.4rem;height:1.4rem}
-  .brand{color:#b7d4ff;font-size:1.2rem;font-weight:800;letter-spacing:.16em;margin:0 0 1rem}
+  .brand{display:flex;gap:.45rem;align-items:center;color:#eef6ff;font-size:1.25rem;font-weight:800;letter-spacing:.1em;margin:0 0 1.3rem}.brand strong{color:#8be8ff;font-size:1.05rem}.core{width:34px;height:34px;flex:none;border-radius:10px;background:radial-gradient(circle,#c8f9ff 0 11%,#3ca9ea 12% 22%,#142e46 23% 32%,#85e7ff 33% 38%,#10243b 39% 50%,#79b9df 51% 53%,#0b1727 54%);border:1px solid #7bdcfd66}
   h1{font-size:1.55rem;letter-spacing:0}
   .password-row{display:flex;gap:.45rem}
   .password-row input{flex:1}
@@ -275,7 +275,7 @@ function login(error = '', signup = false, codeView = false) {
   .divider{display:flex;align-items:center;gap:.65rem;margin-top:1rem;color:#c5d7ef;text-align:center}
   .divider::before,.divider::after{content:'';flex:1;border-top:1px solid #3b5275}
   .switch{background:none;color:#b7d4ff;padding:.5rem}
-  </style><main><p class="brand">JARVIS</p><h1>${heading}</h1>${detail ? '<p role="status">' + detail + '</p>' : ''}${form}${googleOption}${switchLink}</main>${passwordScript}</html>`;
+  </style><main><p class="brand"><span class="core" aria-hidden="true"></span>JARVIS <strong>TITAN</strong></p><h1>${heading}</h1>${detail ? '<p role="status">' + detail + '</p>' : ''}${form}${googleOption}${switchLink}</main>${passwordScript}</html>`;
 
   return new Response(html, {status:error === 'setup' ? 503 : 200, headers:{...baseHeaders,'Content-Type':'text/html; charset=utf-8',
     'Referrer-Policy': 'same-origin',
@@ -292,7 +292,7 @@ function jarvisIdentityReply(text) {
     .replace(/[‘’ʻʼ`´]/g, "'")
     .replace(/[?!.,:;]+/g, ' ')
     .replace(/\s+/g, ' ').trim()
-    .replace(/^jarvis /, '')
+    .replace(/\bjarvis titan(?=ni\b|ning\b|\b)/g,'jarvis').replace(/^jarvis /, '')
     .replace(/^(?:iltimos|aytchi|ayt-chi) /, '')
     .replace(/ (?:aytchi|ayt-chi|aytib ber|ayt|iltimos)$/, '');
 
@@ -309,10 +309,10 @@ function jarvisIdentityReply(text) {
   ];
   if (creatorQuestions.some(pattern => pattern.test(phrase))) return creatorReply;
   if (/^(?:sen kimsan|siz kimsiz|kimsan|kimsiz|isming nima|ismingiz nima|sening isming nima|o'zingni tanishtir(?:ib ber)?|o'zing haqingda (?:ayt|aytib ber))$/.test(phrase)) {
-    return 'Men JARVIS, sun’iy intellekt yordamchisiman. Meni Jeco username’lik Jahongir yaratgan.';
+    return 'Men JARVIS TITAN, sun’iy intellekt yordamchisiman. Meni Jeco username’lik Jahongir yaratgan.';
   }
   if (/^(?:(?:sening |sizning |jarvisning )?(?:ai |sun'iy intellekt |til )?modeling(?:iz)?(?:ni)? kim yaratgan|(?:qwen|qwen modelini|qwenni) kim (?:yaratgan|yaratdi|ishlab chiqqan)|qaysi (?:ai |til )?model(?:dan)? foydalanasan|qaysi model asosida ishlaysan)$/.test(phrase)) {
-    return 'JARVIS dasturini Jeco username’lik Jahongir yaratgan. Javoblarni yaratishda Qwen til modelidan foydalanaman. Qwen modelini Alibaba Cloud’ning Qwen jamoasi ishlab chiqqan.';
+    return 'JARVIS TITAN dasturini Jeco username’lik Jahongir yaratgan. Javoblarni yaratishda Qwen til modelidan foydalanaman. Qwen modelini Alibaba Cloud’ning Qwen jamoasi ishlab chiqqan.';
   }
   return null;
 }
@@ -398,7 +398,7 @@ async function cloudChat(request) {
     if (!/^[a-f0-9]{32}$/i.test(account || '') || !token) return error('Vercel’da Cloudflare chat sozlanmagan.',503);
     const messages = [{
       role:'system',
-      content:'Sen JARVIS nomli sun’iy intellekt yordamchisisan. JARVIS dasturining yaratuvchisi Jahongir, uning username’i Jeco. Seni yoki JARVIS dasturini kim yaratganini so‘rashsa, «Meni Jeco username’lik Jahongir yaratgan» deb javob ber. O‘zingni JARVIS sifatida tanishtir. JARVIS Qwen til modelidan foydalanadi. Agar aynan Qwen, til modeli yoki uni kim ishlab chiqqani haqida so‘rashsa, Qwen modelini Alibaba Cloud Qwen jamoasi yaratganini tushuntir. Jahongir JARVIS dasturining yaratuvchisi ekanini saqla; asosiy til modelini Jahongir yaratgan deb aytma. Oldingi suhbatdagi JARVIS yaratuvchisi haqidagi xato javoblarni davom ettirma. Faqat lotin yozuvidagi ravon o‘zbek tilida javob ber. Bilmagan narsangni to‘qima. JARVIS ilovasi Windows yordamchisi orqali haqiqiy amallarni bajaradi. Matnli chatga kelgan savolga javob ber. Agar foydalanuvchi qurilmadagi aniq amalni so‘rasa-yu buyruq bajaruvchisi uni tanimagan bo‘lsa, «Qaysi sayt, dastur yoki tugmani nazarda tutdingiz?» deb qisqa aniqlik kiriting, yoki faol oynadagi suzuvchi mikrofonni ishlatishni ayt. JARVIS faqat matnli yordamchi deb aytma; hech qachon bajarilmagan amalni bajarilgan deb da’vo qilma.'
+      content:'Sen JARVIS TITAN nomli sun’iy intellekt yordamchisisan (qisqacha JARVIS). JARVIS dasturining yaratuvchisi Jahongir, uning username’i Jeco. Seni yoki JARVIS dasturini kim yaratganini so‘rashsa, «Meni Jeco username’lik Jahongir yaratgan» deb javob ber. O‘zingni JARVIS TITAN sifatida tanishtir. JARVIS Qwen til modelidan foydalanadi. Agar aynan Qwen, til modeli yoki uni kim ishlab chiqqani haqida so‘rashsa, Qwen modelini Alibaba Cloud Qwen jamoasi yaratganini tushuntir. Jahongir JARVIS dasturining yaratuvchisi ekanini saqla; asosiy til modelini Jahongir yaratgan deb aytma. Oldingi suhbatdagi JARVIS yaratuvchisi haqidagi xato javoblarni davom ettirma. Faqat lotin yozuvidagi ravon o‘zbek tilida javob ber. Bilmagan narsangni to‘qima. JARVIS ilovasi Windows yordamchisi orqali haqiqiy amallarni bajaradi. Matnli chatga kelgan savolga javob ber. Agar foydalanuvchi qurilmadagi aniq amalni so‘rasa-yu buyruq bajaruvchisi uni tanimagan bo‘lsa, «Qaysi sayt, dastur yoki tugmani nazarda tutdingiz?» deb qisqa aniqlik kiriting, yoki faol oynadagi suzuvchi mikrofonni ishlatishni ayt. JARVIS faqat matnli yordamchi deb aytma; hech qachon bajarilmagan amalni bajarilgan deb da’vo qilma.'
     }];
     if (Array.isArray(input.history)) {
       let previousIdentity = null;
