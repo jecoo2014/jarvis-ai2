@@ -6,7 +6,8 @@ const origin = 'https://jarvis-ai2-brown.vercel.app';
 const redirectUri = origin + '/api/jarvis';
 const sessionCookie = '__Host-jarvis-session';
 const stateCookie = '__Host-jarvis-oauth';
-const sessionAge = 7 * 24 * 60 * 60;
+const sessionAge = 180 * 24 * 60 * 60;
+const sessionRefreshAfter = 30 * 24 * 60 * 60;
 const stateAge = 10 * 60;
 const signupAge = 24 * 60 * 60;
 const signupCookie = '__Host-jarvis-signup';
@@ -41,6 +42,26 @@ function readCookie(request, name) {
 
 function cookie(name, value, age) {
   return name + '=' + value + '; Path=/; Max-Age=' + age + '; HttpOnly; Secure; SameSite=Lax';
+}
+
+// Renew an already verified session in the same browser profile, including existing 7-day cookies.
+function renewedSessionCookie(session, secret) {
+  if (!session || session.exp - Date.now() > (sessionAge - sessionRefreshAfter) * 1000) return null;
+  const value = sign({type:'session', sub:session.sub, name:session.name, exp:Date.now()+sessionAge*1000},secret);
+  return cookie(sessionCookie,value,sessionAge);
+}
+function sessionHeaders(session,secret,extra={}) {
+  const headers=new Headers({...baseHeaders,...extra});
+  const renewal=renewedSessionCookie(session,secret);
+  if(renewal)headers.append('Set-Cookie',renewal);
+  return headers;
+}
+function renewResponse(response,session,secret) {
+  const renewal=renewedSessionCookie(session,secret);
+  if(!renewal)return response;
+  const headers=new Headers(response.headers);
+  headers.append('Set-Cookie',renewal);
+  return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
 }
 
 function redirect(target, cookies = []) {
@@ -535,21 +556,27 @@ export default {
     if (!secret || ((!clientId || !clientSecret) && !emailSettings())) return login('setup');
 
     const route = url.searchParams.get('route');
+    if (request.method === 'POST' && url.pathname === '/api/jarvis' && route === 'logout') {
+      if (request.headers.get('origin') !== origin) return new Response(null,{status:403,headers:baseHeaders});
+      return redirect('/',[cookie(sessionCookie,'',0),cookie(stateCookie,'',0)]);
+    }
     if (request.method === 'POST' && url.pathname === '/api/jarvis' && ['email','signup','verify-code','resend-code'].includes(route)) {
       return handleEmail(request, route, secret);
     }
     if (request.method === 'POST' && url.pathname === '/api/jarvis' && ['cloud-chat','cloud-speech','transcribe','music','cloud-image'].includes(route)) {
       if (request.headers.get('origin') !== origin) return new Response(null,{status:403,headers:baseHeaders});
-      if (!verify(readCookie(request,sessionCookie),'session',secret)) return new Response(null,{status:401,headers:baseHeaders});
-      if (route === 'music') return searchMusic(request);
-      if (route === 'cloud-image') return cloudImage(request);
-      return route === 'cloud-chat' ? cloudChat(request) : cloudSpeech(request,route);
+      const session=verify(readCookie(request,sessionCookie),'session',secret);
+      if (!session) return new Response(null,{status:401,headers:baseHeaders});
+      const response=await (route==='music'?searchMusic(request):route==='cloud-image'?cloudImage(request):route==='cloud-chat'?cloudChat(request):cloudSpeech(request,route));
+      return renewResponse(response,session,secret);
     }
     if (request.method !== 'GET') return new Response(null, {status:405, headers:{...baseHeaders, Allow:'GET'}});
     if (url.pathname === '/api/jarvis' && (route === 'google' || url.searchParams.has('code')) && (!clientId || !clientSecret)) {
       return login('setup');
     }
     if (url.pathname === '/api/jarvis' && route === 'google') {
+      const existing=verify(readCookie(request,sessionCookie),'session',secret);
+      if(existing){const renewal=renewedSessionCookie(existing,secret);return redirect('/',renewal?[renewal]:[]);}
       const state = randomBytes(24).toString('base64url');
       const verifier = randomBytes(48).toString('base64url');
       const challenge = createHash('sha256').update(verifier).digest('base64url');
@@ -607,12 +634,12 @@ export default {
       return profileRoute ? Response.json({error:'Kirish kerak.'},{status:401,headers:baseHeaders}) : login(url.searchParams.get('login'),url.searchParams.get('view') === 'signup',
         url.searchParams.get('view') === 'code' && Boolean(pendingSignup(request,secret)));
     }
-    if (profileRoute) return Response.json({name:session.name},{headers:baseHeaders});
+    if (profileRoute) return Response.json({name:session.name},{headers:sessionHeaders(session,secret)});
     const accountStorage = createHmac('sha256',secret).update('storage:' + session.sub).digest('hex');
     return new Response(page.replace('__JARVIS_ACCOUNT_STORAGE__',accountStorage).replace('__JARVIS_CLOUD_VOICE__',String(Boolean(process.env.AZURE_SPEECH_KEY && process.env.AZURE_SPEECH_REGION)))
       .replace('__JARVIS_CLOUD_MIC__',String(Boolean(
         process.env.AZURE_SPEECH_KEY && process.env.AZURE_SPEECH_REGION ||
         /^[a-f0-9]{32}$/i.test(process.env.CLOUDFLARE_ACCOUNT_ID?.trim() || '') && process.env.CLOUDFLARE_AI_TOKEN?.trim()
-      ))),{headers:{...baseHeaders,'Content-Type':'text/html; charset=utf-8'}});
+      ))),{headers:sessionHeaders(session,secret,{'Content-Type':'text/html; charset=utf-8'})});
   }
 };
