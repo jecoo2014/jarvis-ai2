@@ -245,6 +245,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 #speech-draft textarea{display:block;font:500 16px/1.5 system-ui;resize:vertical;width:100%;height:min(40vh,350px);border-radius:12px;margin:16px 0;background:#0b1423;border:1px solid #637e9e;color:white;padding:12px}
 #speech-draft h2{font-weight:700;font-size:20px;margin-bottom:8px}
 @media(max-width:510px){.music-box{padding:9px}.music-box button{font-size:12px;padding:7px 10px}.voice-bar button{padding:6px 9px}}
+.jarvis-window-watch{flex:none;border-top:1px solid #3b4d66;padding-top:.55rem;display:grid;gap:.4rem;font-size:.78rem;color:#baccdf}.jarvis-window-watch button{padding:.38rem .5rem;border:1px solid #52749b;border-radius:7px;text-align:left;color:#bce7ff}.jarvis-window-watch button[aria-pressed="true"]{border-color:#398d80;color:#9ae7d1}.jarvis-window-watch span{display:block;overflow:hidden;overflow-wrap:anywhere;max-height:4.5em;line-height:1.5}
 </style></head>
 <body class="bg-dark-surface text-dark-on-surface font-body antialiased selection:bg-electric-blue selection:text-dark-on-primary-container"><div class="desktop-layout">
 
@@ -479,6 +480,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <button type="button" id="jarvis-import-history">Tarixni yuklash</button>
   <input type="file" id="jarvis-history-file" accept=".json,application/json" hidden>
 </div>
+<div class="jarvis-window-watch"><button type="button" data-watch-toggle aria-pressed="true">Kuzatuv: yoqilgan</button><span data-window-watch>Oynalar tekshirilmoqda…</span></div>
 <p id="jarvis-quota" aria-label="Kunlik AI limiti"></p>
 <form method="post" action="/api/jarvis?route=logout" class="jarvis-history-transfer"><button type="submit">Hisobdan chiqish</button></form></dialog><dialog id="speech-draft" aria-labelledby="draft-title">
 <h2 id="draft-title">Siz aytgan gap</h2><p></p>
@@ -1609,7 +1611,7 @@ async function doMusic(intent) {
 
 const desktopSites = {
   netflix:['https://www.netflix.com/','netflix|netfliks|netflx'],
-  youtube:['https://www.youtube.com/','youtube|yutub|youtub|you tube|yu tub'],
+  youtube:['https://www.youtube.com/','youtube|yutub|youtub|you tube|yu tub|yutube|yutib|yutob|yutop|yu tup|ютуб|ютюб'],
   google:['https://www.google.com/','google|gugl'],
   gmail:['https://mail.google.com/','gmail|pochta|elektron pochta'],
   github:['https://github.com/','github|git hub'],
@@ -1638,14 +1640,25 @@ function desktopSite(s) {
   return null;
 }
 const desktopMedia = new Set(['netflix','youtube','disney','prime','apple','hbo']);
+function normalizeDesktopSpeech(raw){
+  let q=String(raw||'').normalize('NFKC').replace(/[‘’ʻʼ`´]/g,"'");
+  q=q.replace(/\b(?:yu[ -]?t(?:u|i|o)b[e]?|yu[ -]?t[uo]p|you[ -]?tub[e]?|youtube|ютуб|ютюб)(?=(?:ni|ning|da|dan|dagi|ga)?(?:\s|[,.!?]|$))/gi,(site,offset,all)=>{
+    const rest=all.slice(offset+site.length);
+    if(/^yutib$/i.test(site)&&!/(?:oyna|oila|oyila|oyla|och|yop|varaq|tab|sayt|musiqa|video|qidir)/i.test(rest))return site;
+    return 'YouTube';
+  });
+  q=q.replace(/([a-zA-Z])-((?:ni|ning|ga|da|dan|dagi)\b)/g,'$1$2');
+  q=q.replace(/\b(YouTube|Netflix|Telegram|Google|GitHub|Instagram|Discord)(\s+)(?:oilasi|oilasini|oylasi|oylasini|oyilasi|oina(?:si|sini)|oyina(?:si|sini))\b/gi,(m,site,space)=>site+space+(m.toLowerCase().endsWith('ni')?'oynasini':'oynasi'));
+  return q;
+}
 function parseDesktopIntent(raw, context={}) {
   if(!raw||raw.length>2200)return null;
-  let q=raw.normalize('NFKC').replace(/[‘’ʻʼ`´]/g,"'").replace(/^[\s,]+|[\s.!?]+$/g,'').replace(/\s+/g,' ')
+  let q=normalizeDesktopSpeech(raw).replace(/[‘’ʻʼ`´]/g,"'").replace(/^[\s,]+|[\s.!?]+$/g,'').replace(/\s+/g,' ')
     .replace(/^(?:(?:jarvis|iltimos|endi|hey|darruf|hozir|menga|sen)[,:]? )+/i,'').replace(/ (?:iltimos|hozir)$/i,'');
   const lower=q.toLowerCase();
   // Closing and status requests must be handled before any music/search interpretation.
-  const closeRequest=/(?:^|\s)(?:yop(?:ib(?:\s+(?:qo[' ]?y(?:ing|gin)?|ber(?:ing|gin)?))?|ing|gin)?|close|zakroy)(?=$|\s)/i.test(lower);
-  const asksStatus=/(?:ochiqmi|ochilganmi|ochilib turibdimi|ochilib turibmi|ochiq turganini|ochiqligini|ochiq yoki yopiq)/i.test(lower);
+  const closeRequest=/(?:^|\s)(?:yop(?:(?:ib|ip)(?:\s+(?:q[ou][' ]?y(?:ing|gin)?|ber(?:ing|gin)?))?|ing|gin)?|close|zakroy)(?=$|\s)/i.test(lower);
+  const asksStatus=/(?:ko'r(?:yapsanmi|a olasanmi|inyaptimi|inayaptimi)|och[ií]q\s*mi|ochik\s*mi|ochilgan\s*mi|ochiq(?:\s+tur(?:ibdi|ib|gan))?\s*mi|och(?:il)?ib\s+tur(?:ibdi|ib|gan|ipti|iptimi)\s*(?:mi)?|ochiq turganini|ochiqligini|ochiq yoki yopiq)/i.test(lower);
   const named=[];
   for(const [key,[url,aliases]] of Object.entries(desktopSites)){
     const match=aliases.split('|').some(alias=>{
@@ -1656,6 +1669,9 @@ function parseDesktopIntent(raw, context={}) {
   }
   const windowWords=/\b(?:oyna\w*|varaq\w*|tab\w*|sahifa\w*|sayt\w*|vkladka\w*)\b/i.test(lower);
   const mediaWords=/\b(?:musiqa\w*|qo'shiq\w*|video\w*|klip\w*|ijro\w*)\b/i.test(lower);
+  if(/(?:kuzatuvni o'chir|kuzatishni to'xtat|kuzatmay tur|kuzatuvni to'xtat)/i.test(lower))return {kind:'watch-stop'};
+  if(/(?:kompyuter(?:im)?ni|ekran(?:im)?ni|oynalarni|dasturlarni|nima qilayotganimni|nimalar qilayotganimni|meni)\s+(?:doim\s+)?(?:kuzat|kuzatib tur|kuzatsin|ko'rib tur)|kuzatuvni (?:yoq|boshlat|boshlash)|kuzatishni boshl[ae]/i.test(lower))return {kind:'watch-start'};
+  if(named.length===1&&windowWords&&!closeRequest&&!asksStatus&&/^(?:youtube|netflix|telegram|google|github|instagram|discord)(?:ning)?\s+(?:oynasi|varag'i|tabi|sayti)$/i.test(lower))return {kind:'site-status',value:named[0].key,service:named[0].key};
   if((closeRequest||asksStatus)&&!/(?:qanday|nega|nimaga|nima uchun|mumkinmi|kerakmi)\b/i.test(lower)){
     if(named.length>1&&(windowWords||!mediaWords))return {kind:'clarify',value:'Qaysi bitta sayt varag‘ini nazarda tutdingiz?'};
     if(named.length===1&&(windowWords||!mediaWords))return {kind:closeRequest?'close-site':'site-status',value:named[0].key,service:named[0].key};
@@ -1664,9 +1680,10 @@ function parseDesktopIntent(raw, context={}) {
       const host=new URL(domain[1].startsWith('http')?domain[1]:'https://'+domain[1]).hostname;
       return {kind:closeRequest?'close-site':'site-status',value:host,service:''};
     }
-    if(closeRequest&&windowWords&&!mediaWords)return {kind:'key',value:'closeTab'};
+    if(closeRequest&&windowWords&&!mediaWords){if(/^(?:shu |faol |joriy )?(?:oynani|varaqni|tabni)\s+yop/.test(lower))return {kind:'key',value:'closeTab'};return {kind:'context'};}
   }
   if(/(?:kompyuter(?:im)?da|ekran(?:im)?da|windowsda)\s+n(?:i)?ma(?:lar)?\s+(?:bo[' ]?lyapti|bo[' ]?layapti|bo[' ]?layotganini|qilyapman|ochiq|ishlayapti|bor|ko'rinyapti)|(?:men\s+)?n(?:i)?ma(?:lar)?\s+qil(?:ayapman|yapman|ayotganimni)|(?:qaysi\s+)?(?:ochiq\s+turgan\s+|ochiq\s+)?(?:oynalar|varaqlar|dasturlar|ilovalar|tablar)(?:ni)?\s*(?:ochiq(?: turibdi)?|ro'yxati|ko'rsat(?:ib ber)?|ayt(?:ib ber)?|bor)|(?:faol|hozirgi|joriy)\s+(?:oyna|dastur|varaq)(?:ni)?\s*(?:qaysi|ko'rsat|ayt|nima)|ekran(?:ni|imni)?\s+(?:ko'r|tekshir)(?:ib ber)?/i.test(lower))return {kind:'context'};
+  if(/(?:ekran|kompyuter|windows|qurilma|oynalar|varaqlar|dasturlar|brauzer)/i.test(lower)&&/(?:nimalar?\s+ochiq|nima\s+ochiq|qaysilar?\s+ochiq|qaysi\s+(?:oynalar|varaqlar|dasturlar|ilovalar)\s+och(?:iq|ilib)|nima(?:lar)?\s+qilyapman|nima(?:lar)?\s+bo'lyapti|nima(?:lar)?\s+ko'r(?:yapsan|inmoqda|inyapti)|ko'ryapsanmi|ko'ra olasanmi|kuzata olasanmi|ochiq(?:ligini|mi)|ochilganmi|ochilib tur(?:ib|ibdi|gan))/i.test(lower))return {kind:'context'};
   if(windowWords&&/(?:yopib|yopish|yopishni|yopaman)/.test(lower)&&named.length)return {kind:'clarify',value:'Sayt varag‘ini yopish uchun «'+named[0].key+'ni yop» deb ayting.'};
   if(/^(?:qanday|nega|nimaga|nima uchun|qaysi|kim|qachon)\b/.test(lower))return null;
   if(/^(?:manashu(?:ni)?|mana shu(?:ni)?|shuni|buni|shu joyni|mana buni|ko'rsatgan joyimni)(?: tugma(?:ni|sini)?)?\s+(?:bos|bosing|bosib ber|tanla|chert|klik qil)$/.test(lower))return {kind:'point'};
@@ -1753,6 +1770,44 @@ const desktopClient = crypto.randomUUID();
 const onWindows = /Windows|Win32|Win64/i.test(navigator.userAgentData?.platform || navigator.platform || '');
 let desktopJob = null, desktopOutcome = '', desktopService = '', desktopPollBusy = false;
 let desktopWasRecording = false, desktopConnected = false, desktopLastPoll = 0;
+// Window awareness is opt-in per account/device and stays in this page's memory.
+const windowWatchKey='jarvis-window-watch:'+accountStorage;
+let windowWatchEnabled=true, watchedChrome=null, watchedWindows=null, windowWatchBusy=false, windowWatchLast=0, windowWatchEpoch=0;
+try{windowWatchEnabled=localStorage.getItem(windowWatchKey)!=='0';}catch{}
+function renderWindowWatch(){
+  for(const button of all('[data-watch-toggle]')){
+    button.textContent=windowWatchEnabled?'Kuzatuv: yoqilgan':'Kuzatuv: o‘chirilgan';
+    button.setAttribute('aria-pressed',String(windowWatchEnabled));
+  }
+  const parts=[];
+  if(windowWatchEnabled){
+    parts.push(watchedWindows?'Windows: '+watchedWindows:(onWindows?'Windows: yangi yordamchi kutilmoqda':'Windows yordamchisi bu qurilmada yo‘q'));
+    parts.push(watchedChrome?'Chrome: '+watchedChrome:'Chrome: kengaytma kutilmoqda');
+  }
+  for(const label of all('[data-window-watch]'))label.textContent=windowWatchEnabled?parts.join(' · '):'Mahalliy oyna kuzatuvi to‘xtatildi.';
+}
+function setWindowWatch(enabled){
+  windowWatchEnabled=Boolean(enabled);windowWatchEpoch++;
+  watchedChrome=null;watchedWindows=null;windowWatchLast=0;
+  try{localStorage.setItem(windowWatchKey,enabled?'1':'0');}catch{}
+  renderWindowWatch();
+  if(enabled){void watchChromeTick(true);void desktopPoll();}
+}
+async function watchChromeTick(force=false){
+  if(!windowWatchEnabled||windowWatchBusy||(!force&&Date.now()-windowWatchLast<4000))return;
+  const epoch=windowWatchEpoch;windowWatchLast=Date.now();windowWatchBusy=true;
+  try{
+    const result=await extensionRequest('browser-context','',2400);
+    if(!windowWatchEnabled||epoch!==windowWatchEpoch)return;
+    if(result?.ok&&typeof result.message==='string'){
+      const lines=result.message.split('\n');
+      const title=(lines[0]||'').replace(/^Brauzerdagi faol varaq:\s*/,'').slice(0,150);
+      const count=String(lines[1]||'').match(/\d+/)?.[0];
+      watchedChrome=(title||'Faol varaq aniqlanmadi')+(count?' ('+count+' ta varaq)':'');
+    }else watchedChrome=null;
+  }catch{if(epoch===windowWatchEpoch)watchedChrome=null;}
+  finally{windowWatchBusy=false;renderWindowWatch();}
+}
 function extensionRequest(kind,value='',timeout=1300) {
   return new Promise(resolve=>{
     const id=crypto.randomUUID();
@@ -1770,6 +1825,10 @@ async function extensionAvailable() {
   return ping?.ok===true&&ping.version===1;
 }
 async function desktopAction(intent, fromVoice) {
+  if(intent.kind==='watch-start'||intent.kind==='watch-stop'){
+    setWindowWatch(intent.kind==='watch-start');
+    return message(windowWatchEnabled?'Oyna kuzatuvini yoqdim. Faol oyna nomi va Chrome varaqlari holatini mahalliy tekshiraman. Holat Suhbatlar panelida ko‘rinadi.':'Oyna kuzatuvini to‘xtatdim.');
+  }
   if(intent.kind==='clarify')return message(intent.value);
   const direct=intent.kind==='open'||intent.kind==='media';
   if(direct&&intent.service!==undefined)desktopService=intent.service;
@@ -1790,6 +1849,13 @@ async function desktopAction(intent, fromVoice) {
     const result=await extensionRequest(intent.kind,intent.value,9000);
     if(!result)return message('Chrome kengaytmasi buyruq natijasini qaytarmadi. Shu varaqni tekshiring; takroran yopish yuborilmadi.','system');
     if(result.ok&&intent.kind==='close-site'&&desktopService===intent.service)desktopService='';
+    void watchChromeTick(true);
+    if(intent.kind==='site-status'&&typeof result.message==='string'){
+      if(result.ok||result.message.includes('ochiq Chrome varaqlari orasida topilmadi')){
+        // Only the named site's verified status is spoken; full window titles stay local.
+        return message(result.message.replace('youtube.com','YouTube'));
+      }
+    }
     return message(result.message||'Chrome buyrug‘i yakunlandi.',result.ok?'jarvis':'system');
   }
   if(onWindows){
@@ -1839,9 +1905,15 @@ async function desktopPoll() {
   if(busy||listeningNow)return;
   desktopLastPoll=Date.now(); desktopPollBusy=true;
   try{
-    const res=await localRequest('/desktop-poll',{client:desktopClient},AbortSignal.timeout(4500));
+    const epoch=windowWatchEpoch;
+    const res=await localRequest('/desktop-poll',{client:desktopClient,watch:windowWatchEnabled},AbortSignal.timeout(4500));
     const info=await res.json();
     desktopConnected=info.connected===true;
+    if(windowWatchEnabled&&epoch===windowWatchEpoch){
+      watchedWindows=typeof info.activeWindowTitle==='string'?info.activeWindowTitle.slice(0,160):null;
+      if(watchedWindows&&typeof info.activeProcess==='string'&&info.activeProcess)watchedWindows+=' ['+info.activeProcess.slice(0,40)+']';
+      renderWindowWatch();
+    }
     if(info.recording&&!desktopWasRecording){
       stopVoice();
       setStatus('Windows mikrofonida tinglayapman…');
@@ -1871,16 +1943,22 @@ async function desktopPoll() {
       try{await localRequest('/desktop-done',{id:info.job,client:desktopClient,text:desktopOutcome},AbortSignal.timeout(4500));}catch{}
       desktopJob=null; desktopOutcome='';setStatus('Tinglashga tayyor');
     }
-  }catch{desktopConnected=false;}
+  }catch{desktopConnected=false;watchedWindows=null;renderWindowWatch();}
   finally{desktopPollBusy=false;}
 }
 function connectDesktop(){
+  for(const button of all('[data-watch-toggle]'))button.addEventListener('click',()=>setWindowWatch(!windowWatchEnabled));
+  renderWindowWatch();
+  void watchChromeTick(true);
+  setInterval(()=>void watchChromeTick(),4400);
+  window.addEventListener('focus',()=>void watchChromeTick(true));
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)void watchChromeTick(true);});
   if(!onWindows)return;
   void desktopPoll();
   // Independent worker ticks continue while the JARVIS tab is not focused.
   try{
     const pollingWorker=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(1),1200);'],{type:'application/javascript'})));
-    pollingWorker.onmessage=()=>void desktopPoll();
+    pollingWorker.onmessage=()=>{void desktopPoll();void watchChromeTick();};
   }catch{}
   setInterval(()=>void desktopPoll(),1600);
   window.addEventListener('focus',()=>void desktopPoll());
