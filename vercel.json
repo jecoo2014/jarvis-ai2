@@ -1,10 +1,19 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
-    "api/jarvis.mjs": {"includeFiles":"lib/page.html"}
+    "api/jarvis.mjs": {
+      "includeFiles": "lib/page.html",
+      "maxDuration": 60
+    }
   },
   "rewrites": [
-    {"source":"/api/profile", "destination":"/api/jarvis?route=profile"},
-    {"source":"/", "destination":"/api/jarvis"}
+    {
+      "source": "/api/profile",
+      "destination": "/api/jarvis?route=profile"
+    },
+    {
+      "source": "/",
+      "destination": "/api/jarvis"
+    }
   ]
 }
