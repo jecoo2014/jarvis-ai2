@@ -1,0 +1,32 @@
+Nano (Uzbek text-to-speech)
+Copyright 2026 Basyra Agent
+
+This product includes software developed as part of tiny-voca
+(https://github.com/n4ze3m/tiny-voca), Copyright Muhammed Nazeem, licensed under
+the Apache License, Version 2.0. The files in code/tiny_voca/ are modified
+versions of that code.
+
+Changes made to tiny-voca for this release:
+- Uzbek text front end (code/tiny_voca/text.py): rule-based Latin-alphabet
+  Uzbek to phoneme conversion with a 48-symbol vocabulary, last-vowel stress,
+  and a loanword respelling step driven by code/tiny_voca/loan_o.json.
+- Four voices (jasur, nilufar, madina, bekzod) instead of two (config.py).
+- Model sizes and training recipe adjusted for Uzbek (the model in this release
+  has 4.5M parameters); the training code itself is not included.
+- infer.py (top level): command line and Python wrapper with Uzbek number
+  spelling, a low-pitch guard and an optional ffmpeg post-filter.
+- Messages and defaults in code/tiny_voca/infer.py adapted to Uzbek.
+
+The 48-symbol Uzbek phoneme vocabulary follows the earlier Uzbek adaptation of
+tiny-voca published as tiny-voca-uzbek-navoiy by Inomjonov (Apache-2.0).
+
+Licensed under the Apache License, Version 2.0; see LICENSE.
+
+JARVIS TITAN adaptation:
+Converted Nano checkpoint to ONNX using the Apache-2.0 exporter of
+tiny-voca (https://github.com/n4ze3m/tiny-voca), adapted for the Nano
+model's masking interface and low-pitch guard. The browser phoneme
+frontend is a JavaScript translation of the Nano text and loanword rules,
+combined with Uzbek text and number normalization from OvozAI's
+Apache-2.0 frontend: https://huggingface.co/ali10x/ovoz-tts-v1 .
+The model has two selectable synthetic male voices (Jasur, Bekzod).
