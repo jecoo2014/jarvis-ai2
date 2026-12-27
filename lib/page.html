@@ -876,7 +876,7 @@ tasksTab.addEventListener('click', () => showTasks(true));
 showTasks(false);
 const chatKey = 'jarvis-chat-history-v1' + ':' + accountStorage;
 const limitKey = 'jarvis-daily-usage-v1' + ':' + accountStorage;
-const dailyLimits = {chat:100, image:5};
+const dailyLimits = {chat:200, image:10};
 const tashkentDate = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Tashkent', year:'numeric', month:'2-digit', day:'2-digit'});
 const drawer = document.getElementById('jarvis-history');
 const chatList = document.getElementById('jarvis-chat-list');
@@ -1253,6 +1253,7 @@ function messageElement({text, sender, link}) {
   return item;
 }
 function message(text, sender = 'jarvis', link) {
+  if (desktopJob && sender !== 'user') desktopOutcome = text;
   const entry = {text, sender, link};
   appendEntry(entry);
   for (const log of logs) {
@@ -1338,10 +1339,6 @@ async function openTab(url, label, fromVoice = false) {
     }
   }
   const tab = window.open('about:blank', '_blank');
-  if (!tab && fromVoice) {
-    window.location.assign(url);
-    return;
-  }
   if (!tab) {
     message('Brauzer yangi varaqni blokladi. Havolani bos.', 'jarvis', {url, label});
     return;
@@ -1608,6 +1605,207 @@ async function doMusic(intent) {
   startTrack(0);
 }
 
+const desktopSites = {
+  netflix:['https://www.netflix.com/','netflix|netfliks|netflx'],
+  youtube:['https://www.youtube.com/','youtube|yutub|youtub|you tube|yu tub'],
+  google:['https://www.google.com/','google|gugl'],
+  gmail:['https://mail.google.com/','gmail|pochta|elektron pochta'],
+  github:['https://github.com/','github|git hub'],
+  telegram:['https://web.telegram.org/','telegram|telegramm'],
+  instagram:['https://www.instagram.com/','instagram|insta'],
+  tiktok:['https://www.tiktok.com/','tiktok|tik tok'],
+  facebook:['https://www.facebook.com/','facebook|feysbuk'],
+  wikipedia:['https://uz.wikipedia.org/','wikipedia|vikipediya'],
+  spotify:['https://open.spotify.com/','spotify|spotifay'],
+  chatgpt:['https://chatgpt.com/','chatgpt|chat gpt'],
+  discord:['https://discord.com/app','discord|diskord'],
+  disney:['https://www.disneyplus.com/','disney plus|disney\u002b|disney'],
+  prime:['https://www.primevideo.com/','prime video|amazon prime|primevideo'],
+  apple:['https://tv.apple.com/','apple tv|apple tv plus'],
+  hbo:['https://www.max.com/','hbo max|max'],
+  canva:['https://www.canva.com/','canva|kanva'],
+  vercel:['https://vercel.com/','vercel'],
+  supabase:['https://supabase.com/','supabase'],
+  cloudflare:['https://dash.cloudflare.com/','cloudflare']
+};
+function desktopSite(s) {
+  s=s.trim().toLowerCase();
+  for(const [key,[url,names]] of Object.entries(desktopSites)){
+    if(names.split('|').includes(s))return {key,url};
+  }
+  return null;
+}
+const desktopMedia = new Set(['netflix','youtube','disney','prime','apple','hbo']);
+function parseDesktopIntent(raw, context={}) {
+  if(!raw||raw.length>2200)return null;
+  let q=raw.normalize('NFKC').replace(/[‘’ʻʼ`´]/g,"'").replace(/^[\s,]+|[\s.!?]+$/g,'').replace(/\s+/g,' ')
+    .replace(/^(?:(?:jarvis|iltimos|endi|hey|darruf|hozir|menga|sen)[,:]? )+/i,'').replace(/ (?:iltimos|hozir)$/i,'');
+  const lower=q.toLowerCase();
+  if(/^(?:qanday|nega|nimaga|nima uchun|qaysi|kim|qachon)\b/.test(lower))return null;
+  if(/^(?:manashu(?:ni)?|mana shu(?:ni)?|shuni|buni|shu joyni|mana buni|ko'rsatgan joyimni)(?: tugma(?:ni|sini)?)?\s+(?:bos|bosing|bosib ber|tanla|chert|klik qil)$/.test(lower))return {kind:'point'};
+  if(/^(?:tugmalarni|tugma nomlarini|oynadagi tugmalarni|nimalarni bosish mumkinligini) (?:ko'rsat|ayt|ko'rsatib ber)$/.test(lower))return {kind:'buttons'};
+  const click=q.match(/^(.+?)\s+(?:tugma(?:sini|ni)|havolasini|bandini)\s+(?:bos|bosing|bosib ber|tanla|chert|klik qil)$/i)
+    || q.match(/^(?:bos|bosib ber|tanla)\s+(.+?)$/i)
+    || q.match(/^(.+?)\s+(?:bos|bosing|bosib ber|chert|klik qil)$/i);
+  if(click)return {kind:'click',value:click[1].replace(/^["«]|["»]$/g,'').replace(/(?:'ni|ni)$/i,'').trim()};
+  const typing=q.match(/^(?:matn(?:ni)? yoz|yozib ber|yoz|kirit|qidiruvga yoz)(?:\s*[:：])?\s+(.+)$/i);
+  if(typing && (context.active||/^matn|^kirit|^qidiruvga/.test(lower)))return {kind:'type',value:typing[1]};
+  const commands={
+    back:/^(?:orqaga (?:qayt|o't)|oldingi sahifaga qayt)$/,
+    forward:/^(?:oldinga (?:o't|yur)|keyingi sahifaga o't)$/,
+    refresh:/^(?:sahifani yangila|yangila|qayta yukla|varaqni yangila)$/,
+    down:/^(?:pastga (?:tush|sur|siljit)|pastga)$/,
+    up:/^(?:tepaga (?:chiq|sur)|yuqoriga (?:chiq|sur)|tepaga|yuqoriga)$/,
+    nexttab:/^(?:keyingi (?:varaq|tab)(?:ga o't)?|keyingi oynaga o't)$/,
+    prevtab:/^(?:oldingi (?:varaq|tab)(?:ga o't)?|avvalgi oynaga o't)$/,
+    closeTab:/^(?:(?:shu |faol )?(?:varaqni|tabni|oynani) yop(?:ib ber)?|(?:netflix|netfliks|google|github|youtube|yutub)(?:ni)? yop(?:ib ber)?)$/,
+    escape:/^(?:chiqish tugmasi|escape|esc)(?:ni)? bos$/
+  };
+  for(const [value,re] of Object.entries(commands))if(re.test(lower))return {kind:'key',value};
+  // Known websites always take precedence over remembered media context.
+  const openSite=q.match(/^(.+?)\s+(?:och(?:ib ber|ing|gin)?|kir(?:ib ber|ing)?|saytiga kir)$/i)||q.match(/^(?:och|ochib ber|kir)\s+(.+)$/i);
+  if(openSite){
+    const name=openSite[1].replace(/\s+(?:saytini|ilovasini)$/i,'').replace(/(?:'ni|ni|'ga|ga)$/i,'').trim();
+    const site=desktopSite(openSite[1])||desktopSite(name);
+    if(site)return {kind:'open',url:site.url,service:desktopMedia.has(site.key)?site.key:'',value:name};
+  }
+  let active=context.service||'';
+  for(const key of desktopMedia){
+    const title=String(context.windowTitle||'').toLowerCase();
+    if(desktopSites[key][1].split('|').some(alias=>title.includes(alias))){active=key;break;}
+  }
+  let service='', rest=q;
+  for(const key of desktopMedia){
+    const alias=desktopSites[key][1].split('|').sort((a,b)=>b.length-a.length);
+    for(const n of alias){
+      const safe=n.replace(/[.*+?^$${}()|[\]\\]/g,'\\$&');
+      const re=new RegExp('(?:^| )'+safe+"(?:'?(?:dan|da|ga|ni))?(?: (?:kirib|o'tib|orqali))?(?= |$)",'i');
+      if(re.test(rest)){service=key;rest=rest.replace(re,' ').replace(/\s+/g,' ').trim();break;}
+    }
+    if(service)break;
+  }
+  // Explicit music commands remain in the original music handler.
+  const song=/\b(?:musiqa|qo'shiq|musikani|qo'shiqni|klip|ashula|trek|music|playlist)\b/i.test(q);
+  const movie=/(?:^|\s)(?:kino(?:ni|ning|sini|si)?|film(?:ni|ning|ini|i)?|serial(?:ni|ning|ini|i)?|multfilm(?:ni)?)(?=\s|$)/i.test(q);
+  if(!song && ((movie && /(?:qo'y|och|qidir|izla|topib ber|ijro et|boshlat|ko'rsat)/i.test(q)) || ((service||active)!=='youtube'&&desktopMedia.has(service||active)&&(service||/\s(?:qo'y|qo'yib ber|ijro et|boshlat)(?:ing)?$/i.test(q))&&/\s(?:qo'y|qo'yib ber|ijro et|boshlat|topib ber|qidir|izla|och|ochib ber)(?:ing)?$/i.test(q)&&!/^och(?:ib ber|ing)?$/i.test(rest)&&!/^kir(?:ib ber|ing)?$/i.test(rest)))) {
+    let title=rest.replace(/^(?:(?:menga|endi|men|bizga|iltimos|o'sha|shu|birorta|bitta) )+/i,'')
+      .replace(/\s*(?:kino(?:ni|ning|sini|si)?|film(?:ni|ning|ini|i)?|serial(?:ni|ning|ini|i)?|multfilm(?:ni)?)(?=\s|$)/gi,' ')
+      .replace(/^(?:qo'y|och|top|qidir|izla)(?:ib ber)?\s+/i,'')
+      .replace(/\s*(?:qo'y(?:ib ber|ing)?|och(?:ib ber|ing)?|ijro et(?:ib ber)?|boshlat|top(?:ib ber)?|qidir(?:ib ber)?|izla|ko'rsat|ochishning)\s*$/i,'')
+      .replace(/\s+(?:nomli|degan)$/i,'').replace(/^["«]|["»]$/g,'').trim();
+    title=title.replace(/(?:'ni|ni)$/i,'').trim();
+    if(!title || /^(?:kino|film|serial|shu|mana shu|manashu|o'sha|buni|shuni)$/i.test(title))return {kind:'clarify',value:'Qaysi kinoni ochay? Nomini ayting. Agar kino kartasi ochiq bo‘lsa, «Play tugmasini bos» deng.'};
+    const key=service||active||'netflix';
+    const url=key==='netflix'?'https://www.netflix.com/search?q='+encodeURIComponent(title)
+      :key==='youtube'?'https://www.youtube.com/results?search_query='+encodeURIComponent(title)
+      :'https://www.google.com/search?q='+encodeURIComponent('site:'+new URL(desktopSites[key][0]).hostname+' '+title);
+    return {kind:'media',value:title,url,service:key,play:key==='netflix'&& !/\s(?:qidir|izla)(?:ib ber)?$/i.test(q)};
+  }
+  const opening=q.match(/^(.+?)\s+(?:och(?:ib ber|ing|gin)?|kir(?:ib ber|ing)?|ishga tushir(?:ib ber)?|saytiga kir)$/i)
+    || q.match(/^(?:och|ochib ber|ishga tushir|kir)\s+(.+)$/i);
+  if(opening&&!song){
+    let name=opening[1].replace(/\s+(?:saytini|ilovasini|dasturini)$/i,'').replace(/(?:'ni|ni|'ga|ga)$/i,'').trim();
+    // Keep complete site names such as Telegram and Canva before suffix stripping.
+    const exact=desktopSite(opening[1])||desktopSite(name);
+    if(exact)return {kind:'open',url:exact.url,service:desktopMedia.has(exact.key)?exact.key:'',value:name};
+    const appNames={calculator:'calculator',kalkulyator:'calculator',bloknot:'notepad',notepad:'notepad',explorer:'explorer',provodnik:'explorer','fayl menejeri':'explorer','fayllar':'explorer',paint:'paint','peynt':'paint'};
+    if(Object.hasOwn(appNames,name.toLowerCase()))return {kind:'app',value:appNames[name.toLowerCase()]};
+    if(/^(?:https?:\/\/)?(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}(?:[/?#][^\s]*)?$/i.test(opening[1])) {
+      const url=new URL(/^https?:\/\//i.test(opening[1])?opening[1]:'https://'+opening[1]);url.protocol='https:';
+      return {kind:'open',url:url.href,value:name,service:''};
+    }
+    if(/ishga tushir|dasturini|ilovasini/i.test(q))return {kind:'app',value:name};
+    if(!/\b(?:vazifa|rasm|surat|fayl|hujjat|musiqa)\b/i.test(name))return {kind:'open',url:'https://www.google.com/search?q='+encodeURIComponent(name),value:name,service:'',search:true};
+  }
+  const search=q.match(/^(.+?)\s+(?:qidir(?:ib ber|ing)?|izla(?:b ber|ng)?|topib ber)$/i)||q.match(/^(?:qidir|izla)\s+(.+)$/i);
+  if(search&&!song&&!/\b(?:rasm|surat)\b/i.test(search[1]))return {kind:'open',url:'https://www.google.com/search?q='+encodeURIComponent(search[1]),value:search[1],search:true,service:''};
+  return null;
+}
+
+const desktopClient = crypto.randomUUID();
+const onWindows = /Windows|Win32|Win64/i.test(navigator.userAgentData?.platform || navigator.platform || '');
+let desktopJob = null, desktopOutcome = '', desktopService = '', desktopPollBusy = false;
+let desktopWasRecording = false, desktopConnected = false, desktopLastPoll = 0;
+async function desktopAction(intent, fromVoice) {
+  if(intent.kind==='clarify')return message(intent.value);
+  const direct=intent.kind==='open'||intent.kind==='media';
+  if(intent.service!==undefined)desktopService=intent.service;
+  const activeOnly=!direct&&intent.kind!=='app';
+  if(activeOnly&&!desktopJob)return message('Kerakli oynaga o‘ting. Suzuvchi JARVIS mikrofonidagi «Gapirish»ni bosib buyruqni ayting, so‘ng «Tugatish»ni bosing.','system');
+  if(onWindows){
+    const sameMedia=desktopJob && desktopSites[intent.service]?.[1].split('|').some(n=>String(desktopJob.windowTitle||'').toLowerCase().includes(n));
+    const action={...intent,kind: intent.kind==='media'&&!sameMedia?'open':intent.kind,client:desktopClient,id:desktopJob?.job||''};
+    try{
+      const res=await localRequest('/desktop-action',action,AbortSignal.timeout(39000));
+      const result=await res.json();
+      if(typeof result.message!=='string')throw new Error('Windows javobi noto‘g‘ri.');
+      return message(result.message,result.ok?'jarvis':'system',!result.ok&&direct?{url:intent.url,label:'Ochish'}:undefined);
+    }catch(error){
+      if(!direct){
+        if(intent.kind==='app'&&['calculator','notepad'].includes(intent.value)){
+          try{await localRequest('/'+intent.value,{},AbortSignal.timeout(3500));return message('Windows ilovasini ishga tushirdim.');}catch{}
+        }
+        return message('Windows yordamchisi javob bermadi. Yangi Start-JARVIS.cmd ishlayotganini tekshiring.','system');
+      }
+      if(desktopJob)return message('Windows amali tasdiqlanmadi. Oynani tekshiring yoki havolani oching.','system',{url:intent.url,label:'Ochish'});
+    }
+  }
+  if(direct)return openTab(intent.url,intent.search?'Google’da qidirish':'Saytni ochish',fromVoice);
+  return message('Windows ilovalarini boshqarish uchun kompyuterdagi JARVIS yordamchisini ishga tushiring.','system');
+}
+async function desktopPoll() {
+  if(!onWindows||desktopPollBusy||desktopJob||Date.now()-desktopLastPoll<800)return;
+  if(busy||listeningNow)return;
+  desktopLastPoll=Date.now(); desktopPollBusy=true;
+  try{
+    const res=await localRequest('/desktop-poll',{client:desktopClient},AbortSignal.timeout(4500));
+    const info=await res.json();
+    desktopConnected=info.connected===true;
+    if(info.recording&&!desktopWasRecording){
+      stopVoice();
+      setStatus('Windows mikrofonida tinglayapman…');
+    }
+    desktopWasRecording=!!info.recording;
+    if(!info.job)return;
+    if(!/^[a-f0-9]{32}$/.test(info.job)||!Array.isArray(info.chunks))return;
+    desktopJob=info;desktopOutcome='';stopVoice();
+    setStatus('Windows mikrofonidagi nutq tanilmoqda…');
+    try{
+      let words='';
+      for(const chunk of info.chunks.slice(0,16)){
+        if(typeof chunk!=='string'||chunk.length>670000)throw new Error('Ovoz formati mos kelmadi.');
+        const wav=Uint8Array.from(atob(chunk),c=>c.charCodeAt(0)).buffer;
+        const part=await transcribe(wav,new AbortController(),16500);
+        words=joined(words,part,false);
+        if(words)showTranscript(words);
+      }
+      if(!words){desktopOutcome='Gap eshitilmadi. Yana urinib ko‘ring.';return;}
+      if(busy||listeningNow){desktopOutcome='JARVIS boshqa buyruqni bajaryapti. Yana urinib ko‘ring.';return;}
+      await run(words,true);
+      if(!desktopOutcome)desktopOutcome='Buyruq yakunlandi.';
+    }catch(error){
+      desktopOutcome=error.message||'Nutq tanilmadi. Yana urinib ko‘ring.';
+      message(desktopOutcome,'system');
+    }finally{
+      try{await localRequest('/desktop-done',{id:info.job,client:desktopClient,text:desktopOutcome},AbortSignal.timeout(4500));}catch{}
+      desktopJob=null; desktopOutcome='';setStatus('Tinglashga tayyor');
+    }
+  }catch{desktopConnected=false;}
+  finally{desktopPollBusy=false;}
+}
+function connectDesktop(){
+  if(!onWindows)return;
+  void desktopPoll();
+  // Independent worker ticks continue while the JARVIS tab is not focused.
+  try{
+    const pollingWorker=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(1),1200);'],{type:'application/javascript'})));
+    pollingWorker.onmessage=()=>void desktopPoll();
+  }catch{}
+  setInterval(()=>void desktopPoll(),1600);
+  window.addEventListener('focus',()=>void desktopPoll());
+  document.addEventListener('visibilitychange',()=>void desktopPoll());
+}
+
 async function run(raw, fromVoice = false) {
   if (busy || listeningNow) return;
   stopVoice();
@@ -1620,6 +1818,8 @@ async function executeCommand(raw, fromVoice) {
   const text = raw.trim();
   if (!text) return;
   message(text, 'user');
+  const desktopIntent = parseDesktopIntent(text,{service:desktopService,windowTitle:desktopJob?.windowTitle,active:!!desktopJob});
+  if (desktopIntent) return desktopAction(desktopIntent,fromVoice);
   if (isYouTubeOpenCommand(text)) return openTab(youtubeUrl, 'YouTube’ni ochish', fromVoice);
   const command = text.replace(/[‘’ʻʼ`]/g, "'").replace(/^jarvis[\s,!:]+/i, '');
   const normalized = command.toLowerCase();
@@ -1692,25 +1892,25 @@ async function executeCommand(raw, fromVoice) {
     return;
   }
   if (/^(salom|assalomu alaykum)\b/.test(normalized)) return message('Salom! Soatni ayta olaman, sayt havolasini beraman va vazifalaringni saqlayman.');
-  const wantsImage = /rasm|surat|illyustratsiya|portret/.test(normalized) && /yarat|chiz|yasab ber|generatsiya/.test(normalized);
+  const wantsImage = /rasm|surat|illyustratsiya|portret/.test(normalized) && /yarat|chiz|yasa|generatsiya|tasvirla|rasmini (?:qil|ber)|rasm(?:ni)? (?:qil|ber)/.test(normalized);
   if (wantsImage) {
     const quotaDay = await reserveUsage('image');
-    if (!quotaDay) return message('Bugungi 5 ta rasm limiti tugadi. Limit Toshkent vaqti bilan yarim tunda yangilanadi.', 'system');
+    if (!quotaDay) return message('Bugungi ' + dailyLimits.image + ' ta rasm limiti tugadi. Limit Toshkent vaqti bilan yarim tunda yangilanadi.', 'system');
     setStatus('JARVIS rasm yaratyapti…');
     try {
-      const simplePortrait = /^(?:(?:iltimos|menga|bir|bitta|oddiy|realistik|haqiqiy)\s+)*(?:odam|inson)(?:ning|ni)?(?:\s+(?:oddiy|realistik|haqiqiy))?\s+(?:rasm(?:ini|i)?|surat(?:ini|i)?|portret(?:ini|i)?)\s+(?:yarat(?:ib ber)?|chiz(?:ib ber)?|yasa(?:b ber)?)$/i;
-      const cleanCommand = normalized.replace(/[?!.,]+/g, ' ').replace(/\s+/g, ' ').trim();
-      const prompt = simplePortrait.test(cleanCommand)
-        ? 'A realistic head-and-shoulders portrait of one ordinary adult person. A simple contemporary studio ID photograph of a real human, centered and looking at the camera, natural skin and facial features, plain gray background, plain white T-shirt, soft even daylight, no props or special effects.'
-        : text;
-      const response = await localRequest('/image', {text:prompt}, AbortSignal.timeout(160000));
+      const prompt = text;
+      const response = await fetch('/api/jarvis?route=cloud-image',{
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({text:prompt}), signal:AbortSignal.timeout(90000)
+      });
+      if(!response.ok){const e=await response.json().catch(()=>({}));throw new Error(e.error||'Rasm yaratilmadi.');}
       const blob = await response.blob();
       if (!['image/png', 'image/jpeg'].includes(blob.type)) throw new Error('Rasm formati mos kelmadi.');
       await addImage(blob, prompt);
       message('Rasm tayyor.');
     } catch (error) {
       await refundUsage('image', quotaDay);
-      message(error instanceof TypeError ? 'Rasm yaratish uchun Windows yordamchisini ishga tushir.' : error.message, 'system');
+      message(error instanceof TypeError ? 'Rasm xizmatiga ulanib bo‘lmadi. Qayta urinib ko‘ring.' : error.message, 'system');
     } finally {
       if (statusLabels.every(label => label.textContent === 'JARVIS rasm yaratyapti…')) setStatus('Tinglashga tayyor');
     }
@@ -2255,6 +2455,7 @@ if (/Windows|Win32|Win64/i.test(navigator.userAgentData?.platform || navigator.p
   all('[data-windows-status]').forEach(button=>button.parentElement.hidden=true);
 }
 renderTasks();
+connectDesktop();
 function greet(name) {
   const hour = new Date().getHours();
   const salutation = hour >= 5 && hour < 11 ? 'Xayrli tong'
